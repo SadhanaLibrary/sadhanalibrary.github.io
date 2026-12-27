@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101827" />
+  <title>Sadhana Library | Smart Study Space</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    if (localStorage.getItem("sadhana_theme") === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    *{box-sizing:border-box}:root{--ink:#172235;--muted:#778194;--cream:#f6f5f0;--paper:#fff;--navy:#111c2d;--green:#c8f169;--line:#e8e9e7;--orange:#e6a66c}
+    html{scroll-behavior:smooth}
+    body{margin:0;font-family:"DM Sans","Noto Sans Devanagari",sans-serif;color:var(--ink);background:var(--cream)}
+    button,input,select,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!important}.nav-txt{font-style:normal}
+    .public-shell{max-width:1440px;margin:auto;padding:0 5.5%}
+    .topbar{height:92px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e6e5df}
+    .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--ink);font:800 14px Manrope;letter-spacing:2px}
+    .brand small{display:block;font:600 8px "DM Sans";letter-spacing:2.2px;color:#89909b;margin-top:4px}
+    .brand-mark{width:39px;height:39px;border-radius:12px;background:var(--navy);color:var(--green);display:grid;place-items:center;font:800 22px Manrope}
+    .nav-links{display:flex;gap:34px}.nav-links a,.text-link{font-size:13px;color:#667080;text-decoration:none}
+    .nav-right{display:flex;align-items:center;gap:10px}
+    .lang-toggle{border:1px solid #d9ded8;background:#fff;color:var(--ink);border-radius:999px;padding:7px 12px;font-size:11px;font-weight:700;letter-spacing:.4px;transition:.2s}
+    .lang-toggle:hover,.theme-toggle:hover{background:var(--green);border-color:var(--green);color:#182333}
+    .theme-toggle{width:34px;height:34px;border-radius:50%;border:1px solid #d9ded8;background:#fff;color:var(--ink);display:grid;place-items:center;font-size:14px;line-height:1;transition:.2s}
+    .btn{border:0;border-radius:10px;padding:13px 19px;font-weight:700;font-size:13px;transition:.2s}.btn:hover{transform:translateY(-2px)}
+    .btn-dark{background:var(--navy);color:#fff}.btn-dark span:last-child{color:var(--green);padding-left:10px}
+    .btn-primary{background:var(--green);color:#182333}.btn-primary span{padding-left:12px}
+    .btn-outline{background:transparent;border:1px solid #596373;color:#fff}
+    .hero{min-height:590px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;padding:68px 0 56px}
+    .eyebrow{font-size:10px;font-weight:800;letter-spacing:2px;color:#818b98}
+    .pulse{display:inline-block;width:7px;height:7px;border-radius:50%;background:#8fbd35;margin-right:8px;box-shadow:0 0 0 4px #e7f2d3}
+    .hero h1,.section-heading h2,.shift-section h2{font:800 clamp(50px,6vw,76px)/1.05 Manrope;letter-spacing:-4px;margin:23px 0}
+    .hero h1 em,.section-heading h2 em,.shift-section h2 em{font-style:normal;color:#839c54}
+    .hero-copy>p{font-size:16px;line-height:1.8;color:#727d8c;max-width:430px}
+    .hero-actions{display:flex;align-items:center;gap:25px;margin-top:32px}
+    .hero-proof{display:flex;align-items:center;gap:12px;margin-top:58px;font-size:11px;color:#88909a}
+    .proof-avatars{display:flex}.proof-avatars i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#dce8c5;border:2px solid var(--cream);display:grid;place-items:center;margin-right:-6px;color:#4f6830}.proof-avatars i:nth-child(2){background:#e8d9c9}
+    .hero-art{position:relative;min-height:425px;display:grid;place-items:center}
+    .art-glow{position:absolute;width:370px;height:370px;border-radius:50%;background:#e7edda;filter:blur(2px)}
+    .art-card{z-index:1;width:min(100%,440px);background:#fff;border-radius:18px;padding:18px;box-shadow:0 30px 80px #293b271a;transform:rotate(2deg)}
+    .art-top,.art-bottom{display:flex;justify-content:space-between;align-items:center}.art-top{font-size:9px;font-weight:800;letter-spacing:1.8px;color:#7d8791}.live-dot{color:#709d3d}
+    .desk-scene{height:260px;margin:15px 0;background:linear-gradient(145deg,#e7e9df,#cdd7c4);border-radius:12px;position:relative;overflow:hidden}
+    .window{position:absolute;top:30px;left:35px;width:175px;height:118px;border:8px solid #f8f7f0;border-radius:4px;background:linear-gradient(135deg,#bfd0c0,#eef0dd);display:flex;gap:7px;padding:8px}.window span{background:#fff8;width:33%;opacity:.55}
+    .lamp{position:absolute;right:83px;top:35px;width:5px;height:105px;background:#8a927e;transform:rotate(-15deg)}.lamp:before{content:"";position:absolute;top:-6px;left:-22px;width:49px;height:18px;background:#f8e7a6;border-radius:50% 50% 5px 5px}
+    .book{position:absolute;bottom:60px;width:78px;height:13px;border-radius:3px;left:80px;background:#647a58;transform:rotate(-8deg)}.book-two{bottom:48px;left:91px;background:#d19c68;transform:rotate(4deg)}
+    .plant{position:absolute;right:30px;bottom:61px;font-size:52px;color:#637f56}.desk{position:absolute;bottom:28px;left:0;right:0;height:24px;background:#a57d5e;box-shadow:0 9px 0 #896849}
+    .art-bottom{padding:3px 4px 2px}.art-bottom b,.art-bottom small{display:block}.art-bottom b{font:700 14px Manrope}.art-bottom small{font-size:10px;color:#89909b;margin-top:5px}
+    .round-arrow{width:34px;height:34px;border-radius:50%;background:var(--green);color:#182333;display:grid;place-items:center}
+    .floating-note{position:absolute;z-index:2;bottom:36px;left:-8px;display:flex;gap:10px;align-items:center;background:#fff;padding:13px 17px;border-radius:12px;box-shadow:0 12px 30px #17223516}
+    .note-icon{width:31px;height:31px;border-radius:9px;background:#eff5e4;color:#4f6f26;display:grid;place-items:center}.floating-note b,.floating-note small{display:block}.floating-note b{font-size:11px}.floating-note small{font-size:9px;color:#8b94a0;margin-top:3px}
+    .stats-strip{border-top:1px solid #e4e4dd;border-bottom:1px solid #e4e4dd;padding:24px 0;display:grid;grid-template-columns:repeat(4,1fr)}
+    .stats-strip div{display:flex;gap:13px;align-items:center;border-right:1px solid #e3e4de;padding-left:24px}.stats-strip div:first-child{padding-left:0}.stats-strip div:last-child{border:0}
+    .stats-strip b{font:800 19px Manrope;color:#8ca85a}.stats-strip span{font-size:11px;color:#737d89}
+    .feature-section{padding:100px 0}.section-heading h2,.shift-section h2{font-size:48px;letter-spacing:-2.5px}
+    .feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:38px}
+    .feature-card{background:#fff;padding:30px;border-radius:14px;min-height:190px;border:1px solid #eeeee9}
+    .feature-icon{width:40px;height:40px;border-radius:12px;background:#eff4e5;display:grid;place-items:center;color:#6e8d3f;font-size:22px}
+    .feature-card h3{font:700 16px Manrope;margin:22px 0 8px}.feature-card p{font-size:12px;line-height:1.7;color:#808995;margin:0}
+    .shift-section{background:var(--navy);color:#fff;margin:0 -6.2%;padding:75px 11%;display:grid;grid-template-columns:1fr 1fr;gap:8%;align-items:center}
+    .shift-section .eyebrow{color:#aab5c2}.shift-section h2{color:#fff}.shift-section h2 em{color:var(--green)}
+    .shift-list>div{display:grid;grid-template-columns:35px 1fr auto 18px;gap:12px;align-items:center;padding:20px 0;border-bottom:1px solid #344052}
+    .shift-list span{font-size:10px;color:var(--green)}.shift-list b{font-size:13px}.shift-list small{font-size:10px;color:#aeb7c3}.shift-list i{font-style:normal;color:var(--green)}
+    footer{padding:45px 0;display:flex;align-items:center;justify-content:space-between;gap:20px}footer p{font-size:11px;color:#87909a}footer>small{font-size:9px;color:#9aa1aa}
+    .auth-shell{min-height:100vh;display:grid;grid-template-columns:40% 60%;background:#fff}
+    .auth-side{background:var(--navy);color:#fff;padding:45px 12%;display:flex;flex-direction:column;justify-content:space-between}
+    .brand-light{color:#fff}.brand-light small{color:#a6b0bd}
+    .auth-side h2{font:800 55px/1.1 Manrope;letter-spacing:-3px;margin:18px 0}.auth-side h2:after{content:"";display:block;width:45px;height:4px;background:var(--green);margin-top:25px}
+    .auth-side p{color:#aeb8c5;font-size:13px;line-height:1.7}.auth-side>small{font-size:9px;letter-spacing:2px;color:#8d99a9}
+    .auth-main{padding:35px 10%;position:relative;display:flex;align-items:center;justify-content:center}
+    .back-link{position:absolute;top:43px;left:10%;border:0;background:none;color:#7d8794;font-size:12px}
+    .auth-box{width:min(100%,390px)}.auth-box h1{font:800 36px Manrope;letter-spacing:-1.5px;margin:13px 0 6px}.auth-box>p{font-size:12px;color:#87909c;margin-bottom:30px}
+    .auth-box label,.modal label{display:block;font-size:11px;font-weight:700;color:#4c5869;margin:16px 0}
+    .auth-box input,.modal input,.modal select,.modal textarea,.toolbar input,.toolbar select{display:block;width:100%;padding:12px 14px;border:1px solid #e3e6e3;border-radius:9px;margin-top:7px;background:#fbfcfa;outline:none;font-size:12px;color:var(--ink)}
+    input:focus,select:focus,textarea:focus{border-color:#9bb66b!important;box-shadow:0 0 0 3px #c8f16930}
+    .btn-wide{width:100%;margin-top:10px}.auth-switch{text-align:center;font-size:11px;color:#89919b;margin-top:23px}.auth-switch button{border:0;background:none;color:#557b2b;font-weight:800}
+    .auth-help{font-size:10px!important;line-height:1.6;color:#a0a7af!important;margin-top:25px!important}
+    .app-shell{min-height:100vh;display:grid;grid-template-columns:245px 1fr;background:#f5f6f3}
+    .sidebar{background:var(--navy);color:#fff;padding:27px 18px;display:flex;flex-direction:column;min-height:100vh}
+    .sidebar .brand{padding:0 10px 35px}.side-label{font-size:9px;letter-spacing:1.7px;color:#78869a;padding:0 12px 12px}
+    .side-link{border:0;background:transparent;color:#aab5c3;text-align:left;padding:13px 12px;border-radius:8px;font-size:12px;margin:2px 0;display:flex;align-items:center;gap:13px}
+    .side-link span{font-size:16px;width:18px;text-align:center}.side-link:hover,.side-link.active{background:#263449;color:#fff}.side-link.active span{color:var(--green)}
+    .sidebar-bottom{margin-top:auto}.profile-mini{border-top:1px solid #334055;padding:20px 5px 14px;display:flex;align-items:center;gap:10px}
+    .avatar{width:34px;height:34px;border-radius:50%;background:var(--green);color:#22311c;display:grid;place-items:center;font-weight:800;font-size:12px}
+    .profile-mini b,.profile-mini small{display:block}.profile-mini b{font-size:11px}.profile-mini small{font-size:9px;color:#9ca9b8;margin-top:3px;text-transform:capitalize}.logout{width:100%}
+    .app-main{min-width:0}.app-header{height:100px;background:#fff;border-bottom:1px solid #eceee9;padding:22px 4%;display:flex;align-items:center;justify-content:space-between}
+    .app-header .eyebrow{font-size:9px}.app-header h1{font:800 25px Manrope;margin:5px 0 0;letter-spacing:-.8px}
+    .header-right{display:flex;align-items:center;gap:10px}.date-pill{font-size:10px;color:#758090;background:#f5f6f2;border-radius:20px;padding:9px 13px}.avatar-header{width:37px;height:37px}
+    .page-content{padding:28px 4%;max-width:1500px;margin:auto}
+    .welcome-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:12px}.welcome-row h2{font:800 22px Manrope;margin:0 0 5px}.welcome-row p{font-size:11px;color:#87909b;margin:0}
+    .metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+    .metric{background:#fff;border:1px solid #eceee9;border-radius:12px;padding:19px}.metric-top{display:flex;justify-content:space-between;color:#88929e;font-size:10px}
+    .metric-icon{width:30px;height:30px;border-radius:9px;background:#eff4e6;display:grid;place-items:center;color:#688b36;font-size:15px}
+    .metric strong{display:block;font:800 25px Manrope;margin:13px 0 4px}.metric small{font-size:9px;color:#9199a2}
+    .panel{background:#fff;border:1px solid #e9ece7;border-radius:12px;padding:20px;margin-bottom:18px;min-width:0}
+    .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px;flex-wrap:wrap}.panel-head h3{font:700 14px Manrope;margin:0}.panel-head p{font-size:10px;color:#8c95a0;margin:5px 0 0}
+    .btn-sm{padding:8px 12px;font-size:10px;border-radius:8px}.btn-ink{background:var(--navy);color:#fff}.btn-soft{background:#eff4e6;color:#587a2c}
+    .dashboard-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:18px}
+    .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}
+    th{text-align:left;color:#929aa4;font-size:9px;font-weight:700;padding:11px 9px;border-bottom:1px solid #edf0eb}
+    td{font-size:10px;padding:12px 9px;border-bottom:1px solid #f0f1ed;color:#465365}tbody tr:last-child td{border-bottom:0}
+    .status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:9px;font-weight:700;background:#eff4e6;color:#65833b}
+    .status.warn{background:#fff2df;color:#b27b2e}.status.bad{background:#ffebea;color:#bb625d}
+    .empty{text-align:center;color:#929aa4;padding:28px;font-size:11px}
+    .seat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:9px}
+    .seat{border:1px solid #e2e8dc;border-radius:8px;padding:12px 5px;background:#f8faf5;text-align:center;font-size:10px;color:#63764a}
+    .seat.occupied{background:#fff0e7;border-color:#f1d6c3;color:#a46a42}.seat.reserved{background:#eef0fb;border-color:#d8dcf4;color:#6a70a6}.seat b{display:block;font-size:12px;margin-bottom:3px}
+    .toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.toolbar input{max-width:260px;margin:0}.toolbar select{width:auto;min-width:130px;margin:0}
+    .notice-item{padding:14px 0;border-bottom:1px solid #edf0eb}.notice-item:last-child{border:0}.notice-item b{font-size:12px}.notice-item p{font-size:10px;color:#818b98;line-height:1.6;margin:6px 0}.notice-item small{font-size:9px;color:#a1a8b0}
+    .modal-backdrop{position:fixed;inset:0;background:#0d1726a8;z-index:20;display:grid;place-items:center;padding:18px}
+    .modal{background:#fff;border-radius:15px;padding:24px;width:min(100%,480px);max-height:92vh;overflow:auto;box-shadow:0 25px 90px #0003}
+    .modal h3{font:800 19px Manrope;margin:0 0 5px}.modal>p{font-size:11px;color:#8a929d;margin:0 0 18px}
+    .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}.modal .btn{padding:10px 14px}
+    .toast{position:fixed;right:20px;top:20px;z-index:40;background:#172235;color:#fff;padding:13px 17px;border-radius:9px;font-size:12px;box-shadow:0 10px 30px #0002;opacity:0;transform:translateY(-10px);pointer-events:none;transition:.25s}.toast.show{opacity:1;transform:translateY(0)}
+    .loading{padding:40px;text-align:center;color:#87909b;font-size:12px}.danger-link{border:0;background:none;color:#bd625b;font-size:10px}
+    .student-card{display:flex;align-items:center;gap:14px;background:#f7f9f4;padding:18px;border-radius:10px}.student-card .avatar{width:45px;height:45px}.student-card b,.student-card small{display:block}.student-card b{font-size:13px}.student-card small{font-size:10px;color:#87909b;margin-top:4px}
+
+    /* Analytics & Summaries */
+    .month-summary-list{display:flex;flex-direction:column;gap:12px}
+    .month-summary-row,.mode-summary-row{padding:12px 14px;border:1px solid #edf0eb;border-radius:10px;background:#fbfcfa}
+    .month-summary-head,.mode-summary-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+    .month-summary-head b,.mode-summary-head b{display:block;font-size:12px;color:var(--ink)}
+    .month-summary-head small,.mode-summary-head small{display:block;font-size:9px;color:#8b94a0;margin-top:2px}
+    .month-summary-nums{text-align:right}
+    .paid-txt{display:block;font:800 13px Manrope,sans-serif;color:#4f6f26}
+    .due-txt{display:block;font-size:9px;font-weight:700;color:#bb625d;margin-top:2px}
+    .paid-sub{display:block;font-size:9px;font-weight:700;color:#65833b;margin-top:2px}
+    .mode-amt{font:800 13px Manrope,sans-serif;color:var(--ink)}
+    .month-bar-track{width:100%;height:7px;border-radius:999px;background:#eaede7;overflow:hidden}
+    .month-bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#98c945,var(--green));transition:width .35s ease}
+    .mode-bar-fill{height:100%;border-radius:999px;transition:width .35s ease}
+    .mode-bar-fill.mode-upi{background:linear-gradient(90deg,#688b36,var(--green))}
+    .mode-bar-fill.mode-cash{background:linear-gradient(90deg,#d6965c,#f0c089)}
+    .mode-bar-fill.mode-card{background:linear-gradient(90deg,#3c4d6b,#6f86ad)}
+    .shift-occupancy-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .mode-bar-fill.shift-morning{background:linear-gradient(90deg,#e6a66c,#f2cb8a)}
+    .mode-bar-fill.shift-evening{background:linear-gradient(90deg,#4b6187,#7a93bd)}
+    .mode-bar-fill.shift-full{background:linear-gradient(90deg,#688b36,var(--green))}
+    .attendance-summary-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+    .att-stat{padding:13px 14px;border-radius:10px;border:1px solid #edf0eb;background:#fbfcfa}
+    .att-stat small{display:block;font-size:9px;font-weight:800;letter-spacing:1px;color:#778194}
+    .att-stat strong{display:block;font:800 22px Manrope,sans-serif;margin:6px 0 2px;color:var(--ink)}
+    .att-stat span{font-size:10px;font-weight:700;color:#8b94a0}
+    .att-stat.att-present{background:#f5faec;border-color:#dcebc1}.att-stat.att-present strong{color:#4f6f26}
+    .att-stat.att-absent{background:#fff2f1;border-color:#f3d2cf}.att-stat.att-absent strong{color:#bb625d}
+    .att-bar-track{display:flex;width:100%;height:9px;border-radius:999px;background:#eaede7;overflow:hidden}
+    .att-bar-present{height:100%;background:linear-gradient(90deg,#688b36,var(--green));transition:width .35s ease}
+    .att-bar-absent{height:100%;background:#d97a74;transition:width .35s ease}
+    .att-footnote{margin-top:9px;font-size:10px;color:#8b94a0}
+
+    /* Receipt & Printable QR */
+    .receipt-modal{width:min(100%,460px)}
+    .receipt-card{border:1px solid #e6e9e4;border-radius:12px;padding:20px;background:#fff}
+    .receipt-header{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px dashed #d8ddd6}
+    .receipt-badge{font-size:9px;font-weight:800;letter-spacing:1.4px;padding:5px 10px;border-radius:999px;background:#eff4e6;color:#4f6f26}
+    .receipt-meta{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #f0f2ed}
+    .receipt-meta small{display:block;font-size:9px;color:#8b94a0}.receipt-meta b{font-size:11px;color:var(--ink)}
+    .receipt-body{padding:10px 0}
+    .receipt-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:11px;border-bottom:1px solid #f6f7f4}
+    .receipt-row span:first-child{color:#778194}.receipt-row b{color:var(--ink)}
+    .receipt-total{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:12px 14px;border-radius:9px;background:var(--navy);color:#fff}
+    .receipt-total span{font-size:11px;color:#cfd6e0}.receipt-total strong{font:800 18px Manrope,sans-serif;color:var(--green)}
+    .receipt-footer{text-align:center;margin-top:14px;padding-top:10px;border-top:1px dashed #d8ddd6}
+    .receipt-footer p{margin:0 0 3px;font-size:10px;font-weight:600;color:var(--ink)}.receipt-footer small{font-size:9px;color:#8b94a0}
+
+    /* Dark Theme */
+    :root[data-theme="dark"]{--ink:#eef2f7;--muted:#98a4b5;--cream:#0e1522;--paper:#161f30;--line:#263248}
+    :root[data-theme="dark"] body,:root[data-theme="dark"] .app-shell{background:var(--cream);color:var(--ink)}
+    :root[data-theme="dark"] .topbar{border-bottom-color:var(--line)}
+    :root[data-theme="dark"] .brand,:root[data-theme="dark"] .nav-links a,:root[data-theme="dark"] .text-link{color:var(--ink)}
+    :root[data-theme="dark"] .theme-toggle,:root[data-theme="dark"] .lang-toggle{background:var(--paper);border-color:var(--line);color:var(--ink)}
+    :root[data-theme="dark"] .art-card,:root[data-theme="dark"] .floating-note,:root[data-theme="dark"] .feature-card,:root[data-theme="dark"] .app-header,:root[data-theme="dark"] .metric,:root[data-theme="dark"] .panel,:root[data-theme="dark"] .modal,:root[data-theme="dark"] .auth-shell,:root[data-theme="dark"] .receipt-card{background:var(--paper);border-color:var(--line);color:var(--ink)}
+    :root[data-theme="dark"] .stats-strip,:root[data-theme="dark"] .stats-strip div,:root[data-theme="dark"] th,:root[data-theme="dark"] .notice-item,:root[data-theme="dark"] .receipt-meta,:root[data-theme="dark"] .receipt-row{border-color:var(--line)}
+    :root[data-theme="dark"] .hero-copy>p,:root[data-theme="dark"] .feature-card p,:root[data-theme="dark"] .metric-top,:root[data-theme="dark"] .metric small,:root[data-theme="dark"] .panel-head p,:root[data-theme="dark"] .notice-item p,:root[data-theme="dark"] .receipt-row span:first-child,:root[data-theme="dark"] th{color:var(--muted)}
+    :root[data-theme="dark"] td{color:#d6deea;border-bottom-color:var(--line)}
+    :root[data-theme="dark"] .date-pill,:root[data-theme="dark"] .month-summary-row,:root[data-theme="dark"] .mode-summary-row,:root[data-theme="dark"] .att-stat,:root[data-theme="dark"] .student-card{background:#1b263b;border-color:var(--line);color:var(--ink)}
+    :root[data-theme="dark"] .month-bar-track,:root[data-theme="dark"] .att-bar-track{background:#25334a}
+    :root[data-theme="dark"] .auth-box input,:root[data-theme="dark"] .modal input,:root[data-theme="dark"] .modal select,:root[data-theme="dark"] .modal textarea,:root[data-theme="dark"] .toolbar input,:root[data-theme="dark"] .toolbar select{background:#0f1726;border-color:var(--line);color:var(--ink)}
+    :root[data-theme="dark"] .seat{background:#1a2736;border-color:#2f435a;color:#b7d77a}
+    :root[data-theme="dark"] .seat.occupied{background:#33251d;border-color:#5c3d2a;color:#f0b584}
+    :root[data-theme="dark"] .seat.reserved{background:#22263d;border-color:#3f4775;color:#b2bcf0}
+    :root[data-theme="dark"] .btn-soft{background:#233046;color:var(--green)}
+    :root[data-theme="dark"] .art-glow{background:#1d2c20}
+
+    @media print{
+      body *{visibility:hidden}
+      .receipt-backdrop{position:static;background:none;padding:0}
+      #printableReceipt,#printableReceipt *{visibility:visible}
+      #printableReceipt{position:fixed;left:0;right:0;top:0;width:100%;max-width:480px;margin:24px auto;border:1px solid #ccc;box-shadow:none}
+      .no-print{display:none!important}
+    }
+    @media(max-width:900px){
+      .hero{grid-template-columns:1fr;padding-top:50px}.stats-strip{grid-template-columns:repeat(2,1fr);gap:18px}.stats-strip div:nth-child(2){border:0}
+      .shift-section{grid-template-columns:1fr}.auth-shell{grid-template-columns:1fr}.auth-side{display:none}.auth-main{min-height:100vh}
+      .app-shell{grid-template-columns:72px 1fr}.sidebar{padding:20px 8px}.sidebar .brand>span:last-child,.side-label,.nav-txt,.profile-mini>div:last-child{display:none}
+      .side-link{justify-content:center;padding:13px 8px}.profile-mini{justify-content:center}.metric-grid{grid-template-columns:repeat(2,1fr)}
+      .shift-occupancy-grid,.dashboard-grid{grid-template-columns:1fr}
+    }
+    @media(max-width:600px){
+      .nav-links,.date-pill{display:none}.hero h1{font-size:48px}.feature-grid{grid-template-columns:1fr}.app-shell{grid-template-columns:58px 1fr}
+      .metric-grid{gap:8px}.metric{padding:13px}.metric strong{font-size:21px}.welcome-row{flex-direction:column;align-items:flex-start}
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast" role="status"></div>
+
+  <main id="publicView" class="public-shell">
+    <nav class="topbar">
+      <a class="brand" href="#"><span class="brand-mark">S</span><span>SADHANA<small>LIBRARY & STUDY SPACE</small></span></a>
+      <div class="nav-links">
+        <a href="#facilities" data-i18n="navFacilities">Facilities</a>
+        <a href="#shifts" data-i18n="navShifts">Shifts</a>
+        <a href="#contact" data-i18n="navContact">Contact</a>
+      </div>
+      <div class="nav-right">
+        <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme" title="Dark / Light mode">🌙</button>
+        <button class="lang-toggle" data-lang-toggle aria-label="Toggle Language">हिं / EN</button>
+        <button class="btn btn-dark" id="openLogin"><span data-i18n="memberLogin">Member Login</span> <span>↗</span></button>
+      </div>
+    </nav>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse"></span> <span data-i18n="heroEyebrow">YOUR SPACE. YOUR FOCUS. YOUR FUTURE.</span></div>
+        <h1 data-i18n="heroTitle">A better place<br>to <em>become.</em></h1>
+        <p data-i18n="heroDesc">A calm, comfortable and focused study environment designed to help you make every study hour count.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" id="heroLogin"><span data-i18n="heroCta">Explore Member Portal</span> <span>→</span></button>
+          <a class="text-link" href="#facilities" data-i18n="discoverLib">Discover the library ↓</a>
+        </div>
+        <div class="hero-proof"><div class="proof-avatars"><i>✦</i><i>✧</i><i>✦</i></div><span>52 Dedicated Seats · Gujaini, Kanpur</span></div>
+      </div>
+      <div class="hero-art">
+        <div class="art-glow"></div>
+        <div class="art-card">
+          <div class="art-top"><span>THE STUDY ROOM</span><span class="live-dot">● OPEN</span></div>
+          <div class="desk-scene"><div class="window"><span></span><span></span><span></span></div><div class="lamp"></div><div class="book book-one"></div><div class="book book-two"></div><div class="plant">♧</div><div class="desk"></div></div>
+          <div class="art-bottom"><div><b>Deep work starts here.</b><small>A space that respects your goals.</small></div><span class="round-arrow">↗</span></div>
+        </div>
+        <div class="floating-note"><span class="note-icon">✧</span><div><b>Focus mode</b><small>ON, always.</small></div></div>
+      </div>
+    </section>
+    <section class="stats-strip">
+      <div><b>52</b><span>Dedicated Seats</span></div>
+      <div><b>03</b><span>Flexible shifts</span></div>
+      <div><b>QR</b><span>Smart Attendance</span></div>
+      <div><b>24×7</b><span>Student Support</span></div>
+    </section>
+    <section id="facilities" class="feature-section">
+      <div class="section-heading"><div class="eyebrow">A SPACE THAT WORKS FOR YOU</div><h2>Everything you need.<br><em>Nothing you don't.</em></h2></div>
+      <div class="feature-grid">
+        <article class="feature-card"><span class="feature-icon">⌁</span><h3>Peaceful environment</h3><p>A calm atmosphere that helps you stay consistent and distraction-free.</p></article>
+        <article class="feature-card"><span class="feature-icon">▦</span><h3>52 Dedicated seats</h3><p>Organised seating and shift options to support your daily routine.</p></article>
+        <article class="feature-card"><span class="feature-icon">◷</span><h3>Flexible timings</h3><p>Choose a study schedule that fits your day and your preparation.</p></article>
+      </div>
+    </section>
+    <section id="shifts" class="shift-section">
+      <div><div class="eyebrow">MAKE TIME FOR YOUR GOALS</div><h2>Your routine.<br><em>Your rhythm.</em></h2></div>
+      <div class="shift-list">
+        <div><span>01</span><b data-i18n="morningShift">Morning Shift</b><small>6:00 AM – 2:00 PM</small><i>→</i></div>
+        <div><span>02</span><b data-i18n="eveningShift">Evening Shift</b><small>2:00 PM – 10:00 PM</small><i>→</i></div>
+        <div><span>03</span><b data-i18n="fullDay">Full Day</b><small>6:00 AM – 10:00 PM</small><i>→</i></div>
+      </div>
+    </section>
+    <footer id="contact">
+      <a class="brand" href="#"><span class="brand-mark">S</span><span>SADHANA<small>LIBRARY & STUDY SPACE</small></span></a>
+      <p>Gujaini, Kanpur · Devesh Pandey · 7652026852</p>
+      <button class="btn btn-outline" id="footerLogin"><span data-i18n="memberLogin">Member Login</span> ↗</button>
+      <small>© <span id="year"></span> Sadhana Library. All rights reserved.</small>
+    </footer>
+  </main>
+
+  <section id="authView" class="auth-shell hidden">
+    <div class="auth-side">
+      <a class="brand brand-light" href="#"><span class="brand-mark">S</span><span>SADHANA<small>LIBRARY & STUDY SPACE</small></span></a>
+      <div><div class="eyebrow">WELCOME BACK</div><h2>Your goals<br>are waiting.</h2><p>Sign in to access your personal library space.</p></div>
+      <small>FOCUS • CONSISTENCY • GROWTH</small>
+    </div>
+    <div class="auth-main">
+      <button class="back-link" id="backHome" data-i18n="backHome">← Back to website</button>
+      <div class="auth-box">
+        <div class="eyebrow">MEMBER ACCESS</div>
+        <h1 id="authTitle">Sign in</h1>
+        <p id="authSubtitle">Continue your learning journey.</p>
+        <form id="authForm">
+          <label>Email address<input id="email" type="email" placeholder="you@example.com" required autocomplete="email"></label>
+          <label>Password<input id="password" type="password" placeholder="Enter your password" required minlength="6" autocomplete="current-password"></label>
+          <label id="nameWrap" class="hidden">Full name<input id="fullName" type="text" placeholder="Your full name"></label>
+          <button class="btn btn-primary btn-wide" id="authSubmit" type="submit">Sign in <span>→</span></button>
+        </form>
+        <div class="auth-switch"><span id="switchText">New to Sadhana?</span> <button id="switchAuth">Create account</button></div>
+        <p class="auth-help">New registrations create student accounts. Admin access is assigned securely by the library owner.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="appView" class="app-shell hidden">
+    <aside class="sidebar">
+      <a class="brand brand-light" href="#"><span class="brand-mark">S</span><span>SADHANA<small>MANAGEMENT</small></span></a>
+      <div class="side-label" data-i18n="workspace">WORKSPACE</div>
+      <button class="side-link active" data-page="overview"><span>◫</span> <em class="nav-txt" data-i18n="navOverview">Overview</em></button>
+      <button class="side-link admin-only" data-page="students"><span>♙</span> <em class="nav-txt" data-i18n="navStudents">Students</em></button>
+      <button class="side-link admin-only" data-page="seats"><span>▦</span> <em class="nav-txt" data-i18n="navSeats">Seat Management</em></button>
+      <button class="side-link admin-only" data-page="fees"><span>₹</span> <em class="nav-txt" data-i18n="navFees">Fee Records</em></button>
+      <button class="side-link admin-only" data-page="attendance"><span>✓</span> <em class="nav-txt" data-i18n="navAttendance">Attendance</em></button>
+      <button class="side-link" data-page="notices"><span>▤</span> <em class="nav-txt" data-i18n="navNotices">Notices</em></button>
+      <div class="sidebar-bottom">
+        <div class="profile-mini"><div class="avatar" id="avatarInitial">S</div><div><b id="sideName">Member</b><small id="sideRole">Student</small></div></div>
+        <button class="side-link logout" id="logoutBtn"><span>↪</span> <em class="nav-txt" data-i18n="signOut">Sign out</em></button>
+      </div>
+    </aside>
+    <div class="app-main">
+      <header class="app-header">
+        <div><div class="eyebrow" id="pageEyebrow">YOUR LIBRARY</div><h1 id="pageTitle">Overview</h1></div>
+        <div class="header-right">
+          <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme" title="Dark / Light mode">🌙</button>
+          <button class="lang-toggle" data-lang-toggle aria-label="Toggle Language">हिं / EN</button>
+          <span class="date-pill" id="todayDate"></span>
+          <div class="avatar avatar-header" id="headerInitial">S</div>
+        </div>
+      </header>
+      <div id="pageContent" class="page-content"><div class="loading">Loading your workspace…</div></div>
+    </div>
+  </section>
+
+  <script>
+    // SUPABASE CONFIG — Replace with your project URL and anon/public key (never use service_role key)
+  window.SUPABASE_URL = "https://haykrczsvyxpwxdldibg.supabase.co";
+window.SUPABASE_ANON_KEY = "sb_publishable_NGzIWt51AHSmGjW5LsKzUg_as4xVz2G";
+
+    // BILINGUAL DICTIONARY (English / Hindi)
+    window.I18N = (() => {
+      const dict = {
+        en: {
+          memberLogin: "Member Login", navFacilities: "Facilities", navShifts: "Shifts", navContact: "Contact",
+          heroEyebrow: "YOUR SPACE. YOUR FOCUS. YOUR FUTURE.", heroTitle: 'A better place<br>to <em>become.</em>',
+          heroDesc: "A calm, comfortable and focused study environment designed to help you make every study hour count.",
+          heroCta: "Explore Member Portal", discoverLib: "Discover the library ↓",
+          morningShift: "Morning Shift", eveningShift: "Evening Shift", fullDay: "Full Day",
+          signIn: "Sign in", createAccount: "Create student account", signOut: "Sign out", backHome: "← Back to website",
+          workspace: "WORKSPACE", navOverview: "Overview", navStudents: "Students", navSeats: "Seat Management",
+          navFees: "Fee Records", navAttendance: "Attendance", navNotices: "Notices",
+          eyebrowAdmin: "LIBRARY MANAGEMENT", eyebrowMember: "MEMBER SPACE",
+          welcomeAdmin: "Welcome to your control room.", welcomeAdminSub: "Live overview of Sadhana Library (52 seats).",
+          welcomeStudent: "Welcome back,", welcomeStudentSub: "Your study space, fees, and updates in one place.",
+          postNotice: "+ Post notice", totalStudents: "TOTAL STUDENTS", registeredAccounts: "Registered accounts",
+          yourAccount: "Your member account", occupiedSeats: "OCCUPIED SEATS", availableReserved: "available/reserved",
+          feeCollection: "FEE COLLECTION", pendingOverdue: "pending/overdue", latestFeeStatus: "Latest payment status",
+          noticesTitle: "NOTICES", activeAnnouncements: "Active announcements", recentStudents: "Recent Students",
+          latestAccounts: "Latest registered accounts", myMembership: "My Membership", seatAndShift: "Your current seat & shift",
+          latestNotices: "Latest Notices", updatesFromLib: "Updates from the library",
+          studentsTitle: "Registered Students", studentsSub: "Students appear here automatically after signup.",
+          seatMapTitle: "52-Seat Floor Map", seatMapSub: "Click any seat to update status or assign a student.",
+          feeRecordsTitle: "Fee Records", feeRecordsSub: "Track monthly student payments in Supabase.",
+          recordFee: "+ Record fee", attendanceTitle: "Attendance", attendanceSub: "Mark present or absent for today.",
+          libNoticesTitle: "Library Notices", libNoticesSub: "Announcements visible to all members.", newNotice: "+ New notice",
+          thName: "Name", thEmail: "Email", thPhone: "Phone", thShift: "Shift", thSeat: "Seat", thJoined: "Joined",
+          thAction: "Action", thStudent: "Student", thMonth: "Month", thAmount: "Amount", thMode: "Mode",
+          thStatus: "Status", thDate: "Date", thMark: "Mark", btnEdit: "Edit", btnPresent: "Present",
+          btnAbsent: "Absent", btnDelete: "Delete", btnSave: "Save", btnCancel: "Cancel", seatOpen: "Open",
+          available: "available", occupied: "occupied", reserved: "reserved", paid: "paid", pending: "pending",
+          overdue: "overdue", present: "present", absent: "absent", notMarked: "not marked"
+        },
+        hi: {
+          memberLogin: "मेंबर लॉगिन", navFacilities: "सुविधाएं", navShifts: "शिफ्ट", navContact: "संपर्क",
+          heroEyebrow: "आपकी जगह। आपका फोकस। आपका भविष्य।", heroTitle: 'आगे बढ़ने के लिए<br>एक <em>बेहतर जगह।</em>',
+          heroDesc: "एक शांत, आरामदायक और एकाग्र अध्ययन वातावरण ताकि आपका हर घंटा कीमती बने।",
+          heroCta: "मेंबर पोर्टल देखें", discoverLib: "लाइब्रेरी जानें ↓",
+          morningShift: "सुबह की शिफ्ट", eveningShift: "शाम की शिफ्ट", fullDay: "पूरा दिन (Full Day)",
+          signIn: "साइन इन करें", createAccount: "स्टूडेंट अकाउंट बनाएं", signOut: "लॉग आउट", backHome: "← वेबसाइट पर लौटें",
+          workspace: "वर्कस्पेस", navOverview: "ओवरव्यू", navStudents: "स्टूडेंट्स", navSeats: "सीट प्रबंधन",
+          navFees: "फीस रिकॉर्ड", navAttendance: "उपस्थिति", navNotices: "सूचनाएं",
+          eyebrowAdmin: "लाइब्रेरी प्रबंधन", eyebrowMember: "मेंबर स्पेस",
+          welcomeAdmin: "आपके कंट्रोल रूम में स्वागत है।", welcomeAdminSub: "साधना लाइब्रेरी (52 सीट) का लाइव विवरण।",
+          welcomeStudent: "वापस स्वागत है,", welcomeStudentSub: "आपकी सीट, फीस और अपडेट्स एक ही जगह पर।",
+          postNotice: "+ नोटिस डालें", totalStudents: "कुल स्टूडेंट्स", registeredAccounts: "पंजीकृत खाते",
+          yourAccount: "आपका मेंबर खाता", occupiedSeats: "भरी हुई सीटें", availableReserved: "खाली / रिज़र्व",
+          feeCollection: "फीस संग्रह", pendingOverdue: "बकाया / लंबित", latestFeeStatus: "नवीनतम फीस स्थिति",
+          noticesTitle: "सूचनाएं", activeAnnouncements: "सक्रिय घोषणाएं", recentStudents: "हाल के स्टूडेंट्स",
+          latestAccounts: "नए पंजीकृत खाते", myMembership: "मेरी सदस्यता", seatAndShift: "आपकी वर्तमान सीट और शिफ्ट",
+          latestNotices: "ताज़ा सूचनाएं", updatesFromLib: "लाइब्रेरी से अपडेट्स",
+          studentsTitle: "पंजीकृत स्टूडेंट्स", studentsSub: "साइनअप के बाद स्टूडेंट अपने आप यहाँ दिखते हैं।",
+          seatMapTitle: "52-सीट फ्लोर मैप", seatMapSub: "स्थिति बदलने या सीट आवंटित करने के लिए किसी भी सीट पर क्लिक करें।",
+          feeRecordsTitle: "फीस रिकॉर्ड", feeRecordsSub: "मासिक स्टूडेंट भुगतान यहाँ ट्रैक करें।",
+          recordFee: "+ फीस जोड़ें", attendanceTitle: "उपस्थिति", attendanceSub: "आज के लिए उपस्थित या अनुपस्थित चिह्नित करें।",
+          libNoticesTitle: "लाइब्रेरी सूचनाएं", libNoticesSub: "सभी सदस्यों को दिखने वाली घोषणाएं।", newNotice: "+ नया नोटिस",
+          thName: "नाम", thEmail: "ईमेल", thPhone: "फ़ोन", thShift: "शिफ्ट", thSeat: "सीट", thJoined: "शामिल हुए",
+          thAction: "एक्शन", thStudent: "स्टूडेंट", thMonth: "महीना", thAmount: "राशि", thMode: "माध्यम",
+          thStatus: "स्थिति", thDate: "दिनांक", thMark: "दर्ज करें", btnEdit: "एडिट", btnPresent: "उपस्थित",
+          btnAbsent: "अनुपस्थित", btnDelete: "हटाएं", btnSave: "सेव करें", btnCancel: "रद्द करें", seatOpen: "खाली",
+          available: "खाली", occupied: "भरी हुई", reserved: "रिज़र्व", paid: "जमा", pending: "लंबित",
+          overdue: "बकाया", present: "उपस्थित", absent: "अनुपस्थित", notMarked: "दर्ज नहीं"
+        }
+      };
+      let lang = localStorage.getItem("sadhana_lang") || "en";
+      const t = (k) => dict[lang]?.[k] || dict.en[k] || k;
+      const getLang = () => lang;
+      function apply() {
+        document.documentElement.lang = lang;
+        document.querySelectorAll("[data-i18n]").forEach(el => {
+          const key = el.getAttribute("data-i18n");
+          if (dict[lang][key]) el.innerHTML = dict[lang][key];
+        });
+        document.querySelectorAll("[data-lang-toggle]").forEach(btn => {
+          btn.textContent = lang === "en" ? "हिं / EN" : "EN / हिं";
+        });
+      }
+      function toggle() {
+        lang = lang === "en" ? "hi" : "en";
+        localStorage.setItem("sadhana_lang", lang);
+        apply();
+        window.dispatchEvent(new CustomEvent("sadhana:langchange", { detail: lang }));
+      }
+      document.addEventListener("click", (e) => {
+        if (e.target.closest("[data-lang-toggle]")) toggle();
+      });
+      document.addEventListener("DOMContentLoaded", apply);
+      return { t, apply, toggle, getLang };
+    })();
+
+    // MAIN APPLICATION
+    (() => {
+      const $ = (s) => document.querySelector(s);
+      const $$ = (s) => [...document.querySelectorAll(s)];
+      const t = (k) => (window.I18N ? window.I18N.t(k) : k);
+      const langCode = () => (window.I18N ? window.I18N.getLang() : "en");
+      const sb = window.supabase;
+
+      let client = null, currentUser = null, profile = null, authMode = "login", activePage = "overview";
+      let latestFeesCache = [], filteredFeesCache = [], feeSearchQuery = "", feeStatusFilter = "all";
+      let latestStudentsCache = [], filteredStudentsCache = [], studentSearchQuery = "", studentShiftFilter = "all";
+      let todayAttendanceCache = [], attendanceSelectedDate = new Date().toISOString().slice(0, 10);
+
+      const today = new Date();
+      $("#year").textContent = today.getFullYear();
+      function updateHeaderDate() {
+        $("#todayDate").textContent = new Date().toLocaleDateString(
+          langCode() === "hi" ? "hi-IN" : "en-IN",
+          { day: "numeric", month: "short", year: "numeric" }
+        );
+      }
+      updateHeaderDate();
+
+      function toast(msg) {
+        const el = $("#toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        setTimeout(() => el.classList.remove("show"), 3200);
+      }
+      function show(view) {
+        ["#publicView", "#authView", "#appView"].forEach(id => $(id).classList.add("hidden"));
+        $(view).classList.remove("hidden");
+      }
+      function esc(s = "") {
+        return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+      function money(n) { return "₹" + Number(n || 0).toLocaleString("en-IN"); }
+      function dateLabel(d) {
+        return d ? new Date(d + (String(d).includes("T") ? "" : "T00:00:00")).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+      }
+      function timeLabel(ts) {
+        if (!ts) return "—";
+        return new Date(ts).toLocaleTimeString(langCode() === "hi" ? "hi-IN" : "en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+      }
+      function isAdmin() { return profile?.role === "admin"; }
+      function configReady() {
+        return window.SUPABASE_URL && window.SUPABASE_ANON_KEY &&
+          !window.SUPABASE_URL.includes("YOUR-PROJECT") && !window.SUPABASE_ANON_KEY.includes("YOUR_");
+      }
+      function pageTitle(page) {
+        const map = { overview: t("navOverview"), students: t("navStudents"), seats: t("navSeats"), fees: t("navFees"), attendance: t("navAttendance"), notices: t("navNotices") };
+        return map[page] || t("navOverview");
+      }
+
+      function applyTheme(theme) {
+        const isDark = theme === "dark";
+        if (isDark) document.documentElement.setAttribute("data-theme", "dark");
+        else document.documentElement.removeAttribute("data-theme");
+        $$("[data-theme-toggle]").forEach(btn => { btn.textContent = isDark ? "☀️" : "🌙"; });
+      }
+      function initTheme() {
+        applyTheme(localStorage.getItem("sadhana_theme") || "light");
+        document.addEventListener("click", (e) => {
+          if (!e.target.closest("[data-theme-toggle]")) return;
+          const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          localStorage.setItem("sadhana_theme", next);
+          applyTheme(next);
+        });
+      }
+
+      function init() {
+        if (!sb) { toast("Could not load Supabase library."); return; }
+        if (!configReady()) { toast("Add your Supabase URL and anon key in index.html"); return; }
+        client = sb.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+        client.auth.getSession().then(({ data }) => {
+          if (data.session) loadWorkspace(data.session.user);
+          else show("#publicView");
+        });
+        client.auth.onAuthStateChange((_event, session) => {
+          if (session?.user) loadWorkspace(session.user);
+          else { currentUser = null; profile = null; show("#publicView"); }
+        });
+      }
+
+      async function loadWorkspace(user) {
+        currentUser = user;
+        const { data, error } = await client.from("profiles").select("*").eq("id", user.id).single();
+        if (error) { toast("Profile could not load: " + error.message); return; }
+        profile = data;
+        show("#appView");
+        $("#sideName").textContent = profile.full_name || user.email;
+        $("#sideRole").textContent = profile.role;
+        const initial = ($("#sideName").textContent[0] || "S").toUpperCase();
+        $("#avatarInitial").textContent = initial;
+        $("#headerInitial").textContent = initial;
+        $$(".admin-only").forEach(el => el.classList.toggle("hidden", !isAdmin()));
+        if (!isAdmin() && ["students", "seats", "fees", "attendance"].includes(activePage)) activePage = "overview";
+        await renderPage(activePage);
+      }
+
+      function setAuthMode(mode) {
+        authMode = mode;
+        $("#authTitle").textContent = mode === "login" ? t("signIn") : t("createAccount");
+        $("#authSubmit").innerHTML = (mode === "login" ? t("signIn") : t("createAccount")) + " <span>→</span>";
+        $("#switchText").textContent = mode === "login" ? "New to Sadhana?" : "Already have an account?";
+        $("#switchAuth").textContent = mode === "login" ? "Create account" : "Sign in";
+        $("#nameWrap").classList.toggle("hidden", mode === "login");
+        $("#fullName").required = mode === "signup";
+      }
+
+      const openAuth = () => { setAuthMode("login"); show("#authView"); };
+      $("#openLogin").onclick = $("#heroLogin").onclick = $("#footerLogin").onclick = openAuth;
+      $("#backHome").onclick = () => show("#publicView");
+      $("#switchAuth").onclick = () => setAuthMode(authMode === "login" ? "signup" : "login");
+
+      $("#authForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        if (!client) { toast("Please configure Supabase first."); return; }
+        const email = $("#email").value.trim(), password = $("#password").value, fullName = $("#fullName").value.trim();
+        $("#authSubmit").disabled = true;
+        try {
+          if (authMode === "login") {
+            const { error } = await client.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+          } else {
+            const { data, error } = await client.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
+            if (error) throw error;
+            toast(data.session ? "Account created." : "Check email to confirm, then sign in.");
+          }
+        } catch (err) { toast(err.message || "Authentication failed"); }
+        finally { $("#authSubmit").disabled = false; }
+      });
+
+      $("#logoutBtn").onclick = async () => { await client.auth.signOut(); show("#publicView"); };
+      $$(".side-link[data-page]").forEach(btn => btn.addEventListener("click", () => renderPage(btn.dataset.page)));
+
+      async function query(table, select = "*", orderCol = null, asc = true) {
+        let q = client.from(table).select(select);
+        if (orderCol) q = q.order(orderCol, { ascending: asc });
+        const { data, error } = await q;
+        if (error) throw error;
+        return data || [];
+      }
+
+      async function renderPage(page) {
+        activePage = page;
+        $$(".side-link[data-page]").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+        $("#pageTitle").textContent = pageTitle(page);
+        $("#pageEyebrow").textContent = isAdmin() ? t("eyebrowAdmin") : t("eyebrowMember");
+        $("#pageContent").innerHTML = '<div class="loading">Loading…</div>';
+        try {
+          if (page === "overview") await renderOverview();
+          else if (page === "students") await renderStudents();
+          else if (page === "seats") await renderSeats();
+          else if (page === "fees") await renderFees();
+          else if (page === "attendance") await renderAttendance();
+          else if (page === "notices") await renderNotices();
+        } catch (e) {
+          $("#pageContent").innerHTML = `<div class="panel"><b>Error</b><p class="notice-item">${esc(e.message)}</p></div>`;
+        }
+      }
+
+      function metric(label, value, sub, icon) {
+        return `<div class="metric"><div class="metric-top"><span>${label}</span><span class="metric-icon">${icon}</span></div><strong>${value}</strong><small>${sub}</small></div>`;
+      }
+
+      function buildMonthlyFeeSummary(fees) {
+        const lang = langCode(), byMonth = {};
+        fees.forEach(f => {
+          const k = f.month_label || "Other";
+          if (!byMonth[k]) byMonth[k] = { month: k, paid: 0, due: 0, total: 0, count: 0 };
+          const amt = Number(f.amount || 0);
+          byMonth[k].total += amt; byMonth[k].count += 1;
+          if (f.status === "paid") byMonth[k].paid += amt; else byMonth[k].due += amt;
+        });
+        const rows = Object.values(byMonth);
+        if (!rows.length) return `<div class="empty">${lang === "hi" ? "कोई फीस डेटा नहीं।" : "No fee data yet."}</div>`;
+        return rows.map(r => {
+          const pct = r.total > 0 ? Math.round((r.paid / r.total) * 100) : 0;
+          return `<div class="month-summary-row"><div class="month-summary-head"><div><b>${esc(r.month)}</b><small>${r.count} ${lang === "hi" ? "रिकॉर्ड" : "records"} · ${pct}%</small></div><div class="month-summary-nums"><span class="paid-txt">${money(r.paid)}</span>${r.due > 0 ? `<span class="due-txt">${lang === "hi" ? "बकाया" : "Due"}: ${money(r.due)}</span>` : `<span class="paid-sub">✓ ${lang === "hi" ? "पूर्ण" : "Cleared"}</span>`}</div></div><div class="month-bar-track"><div class="month-bar-fill" style="width:${pct}%"></div></div></div>`;
+        }).join("");
+      }
+
+      function buildPaymentModeSummary(fees) {
+        const lang = langCode(), paidFees = fees.filter(f => f.status === "paid");
+        if (!paidFees.length) return `<div class="empty">${lang === "hi" ? "कोई भुगतान नहीं।" : "No paid records yet."}</div>`;
+        const totals = {
+          upi: { label: "UPI", amount: 0, count: 0, cls: "mode-upi" },
+          cash: { label: lang === "hi" ? "नकद (Cash)" : "Cash", amount: 0, count: 0, cls: "mode-cash" },
+          card: { label: lang === "hi" ? "कार्ड (Card)" : "Card", amount: 0, count: 0, cls: "mode-card" }
+        };
+        let grand = 0;
+        paidFees.forEach(f => {
+          const b = totals[String(f.payment_mode || "cash").toLowerCase()] || totals.cash;
+          const amt = Number(f.amount || 0); b.amount += amt; b.count += 1; grand += amt;
+        });
+        return Object.values(totals).map(item => {
+          const pct = grand > 0 ? Math.round((item.amount / grand) * 100) : 0;
+          return `<div class="mode-summary-row"><div class="mode-summary-head"><div><b>${esc(item.label)}</b><small>${item.count} txns · ${pct}%</small></div><strong class="mode-amt">${money(item.amount)}</strong></div><div class="month-bar-track"><div class="mode-bar-fill ${item.cls}" style="width:${pct}%"></div></div></div>`;
+        }).join("");
+      }
+
+      function buildShiftOccupancySummary(students, seats) {
+        const lang = langCode(), capacity = seats.length || 52;
+        const shifts = {
+          morning: { label: t("morningShift"), time: "6:00 AM – 2:00 PM", students: 0, seated: 0, cls: "shift-morning" },
+          evening: { label: t("eveningShift"), time: "2:00 PM – 10:00 PM", students: 0, seated: 0, cls: "shift-evening" },
+          full_day: { label: t("fullDay"), time: "6:00 AM – 10:00 PM", students: 0, seated: 0, cls: "shift-full" }
+        };
+        students.forEach(s => { const k = shifts[s.shift] ? s.shift : "full_day"; shifts[k].students += 1; if (s.seat_no) shifts[k].seated += 1; });
+        return Object.values(shifts).map(item => {
+          const pct = capacity > 0 ? Math.min(100, Math.round((item.students / capacity) * 100)) : 0;
+          return `<div class="mode-summary-row"><div class="mode-summary-head"><div><b>${esc(item.label)}</b><small>${item.time} · ${item.seated} ${lang === "hi" ? "सीट आवंटित" : "seated"}</small></div><div style="text-align:right"><strong class="mode-amt">${pct}%</strong><small>${item.students}/${capacity}</small></div></div><div class="month-bar-track"><div class="mode-bar-fill ${item.cls}" style="width:${pct}%"></div></div></div>`;
+        }).join("");
+      }
+
+      function buildTodayAttendanceSummary(students, attendanceRows) {
+        const lang = langCode(), todayStr = new Date().toISOString().slice(0, 10);
+        const map = Object.fromEntries(attendanceRows.filter(r => r.check_date === todayStr).map(r => [r.student_id, r.status]));
+        let present = 0, absent = 0;
+        students.forEach(s => { if (map[s.id] === "present") present++; else if (map[s.id] === "absent") absent++; });
+        const total = students.length, unmarked = Math.max(0, total - present - absent);
+        const pPct = total ? Math.round((present / total) * 100) : 0, aPct = total ? Math.round((absent / total) * 100) : 0;
+        return `<div class="attendance-summary-stats"><div class="att-stat att-present"><small>${t("present").toUpperCase()}</small><strong>${present}</strong><span>${pPct}%</span></div><div class="att-stat att-absent"><small>${t("absent").toUpperCase()}</small><strong>${absent}</strong><span>${aPct}%</span></div><div class="att-stat"><small>${lang === "hi" ? "बाकी" : "UNMARKED"}</small><strong>${unmarked}</strong><span>${total ? Math.round((unmarked / total) * 100) : 0}%</span></div></div><div class="att-bar-track"><div class="att-bar-present" style="width:${pPct}%"></div><div class="att-bar-absent" style="width:${aPct}%"></div></div><div class="att-footnote">${present + absent} / ${total} ${lang === "hi" ? "दर्ज" : "marked"} (${dateLabel(todayStr)})</div>`;
+      }
+
+      function buildMyAttendanceCard(attendanceRows) {
+        const lang = langCode(), todayStr = new Date().toISOString().slice(0, 10), month = todayStr.slice(0, 7);
+        const todayRec = attendanceRows.find(r => r.student_id === currentUser.id && r.check_date === todayStr);
+        const mine = attendanceRows.filter(r => r.student_id === currentUser.id && String(r.check_date || "").startsWith(month));
+        let present = 0, absent = 0;
+        mine.forEach(r => { if (r.status === "present") present++; else if (r.status === "absent") absent++; });
+        const total = present + absent, pct = total ? Math.round((present / total) * 100) : null, aPct = total ? Math.round((absent / total) * 100) : 0;
+        const actionHtml = todayRec?.status === "present"
+          ? `<span class="status">✓ ${lang === "hi" ? "आज उपस्थित" : "Present Today"}</span>`
+          : todayRec?.status === "absent"
+            ? `<span class="status bad">${lang === "hi" ? "आज अनुपस्थित" : "Marked Absent"}</span>`
+            : `<button class="btn btn-primary btn-sm" onclick="window.openStudentQRScanner()">📷 ${lang === "hi" ? "QR स्कैन कर हाजिरी लगाएं" : "Scan QR to Check In"}</button>`;
+        return `<div class="panel"><div class="panel-head"><div><h3>${lang === "hi" ? "मेरी मासिक उपस्थिति" : "My Monthly Attendance"}</h3><p>${month}</p></div><div style="display:flex;gap:8px;align-items:center">${actionHtml}<span class="status ${pct === null ? "warn" : pct >= 75 ? "" : pct >= 50 ? "warn" : "bad"}">${pct === null ? "—" : pct + "%"}</span></div></div><div class="attendance-summary-stats"><div class="att-stat att-present"><small>${t("present").toUpperCase()}</small><strong>${present}</strong><span>days</span></div><div class="att-stat att-absent"><small>${t("absent").toUpperCase()}</small><strong>${absent}</strong><span>days</span></div><div class="att-stat"><small>MARKED</small><strong>${total}</strong><span>days</span></div></div><div class="att-bar-track"><div class="att-bar-present" style="width:${pct || 0}%"></div><div class="att-bar-absent" style="width:${aPct}%"></div></div></div>`;
+      }
+
+      function buildMyFeeHistoryCard(fees) {
+        const lang = langCode(), myFees = fees.filter(f => f.student_id === currentUser.id);
+        latestFeesCache = myFees.map(f => ({ ...f, student_name: profile.full_name || "Student", phone: profile.phone || "", seat_no: profile.seat_no || "" }));
+        const paidTotal = myFees.filter(f => f.status === "paid").reduce((a, b) => a + Number(b.amount || 0), 0);
+        const dueTotal = myFees.filter(f => f.status !== "paid").reduce((a, b) => a + Number(b.amount || 0), 0);
+        return `<div class="panel"><div class="panel-head"><div><h3>${lang === "hi" ? "मेरा फीस भुगतान इतिहास" : "My Fee Payment History"}</h3><p>${lang === "hi" ? "जमा और बकाया फीस" : "Your paid & pending fees"}</p></div><div style="text-align:right"><span class="paid-txt">${money(paidTotal)}</span>${dueTotal > 0 ? `<span class="due-txt">${lang === "hi" ? "बकाया" : "Due"}: ${money(dueTotal)}</span>` : `<span class="paid-sub">✓ ${lang === "hi" ? "पूर्ण" : "Cleared"}</span>`}</div></div><div class="table-wrap"><table><thead><tr><th>${t("thMonth")}</th><th>${t("thAmount")}</th><th>${t("thMode")}</th><th>${t("thStatus")}</th><th>${t("thDate")}</th><th>${t("thAction")}</th></tr></thead><tbody>${myFees.map(f => `<tr><td><b>${esc(f.month_label)}</b></td><td>${money(f.amount)}</td><td>${esc(String(f.payment_mode || "").toUpperCase())}</td><td><span class="status ${f.status === "paid" ? "" : f.status === "pending" ? "warn" : "bad"}">${esc(t(f.status))}</span></td><td>${dateLabel(f.paid_on)}</td><td>${f.status === "paid" ? `<button class="btn btn-soft btn-sm" onclick="window.openReceiptModal('${f.id}')">🧾 ${lang === "hi" ? "रसीद" : "Receipt"}</button>` : `<small class="due-txt">Due</small>`}</td></tr>`).join("") || '<tr><td colspan="6" class="empty">No fee records yet.</td></tr>'}</tbody></table></div></div>`;
+      }
+
+      async function renderOverview() {
+        const [students, seats, fees, notices, attendance] = await Promise.all([
+          isAdmin() ? query("profiles", "id,full_name,email,role,shift,seat_no,created_at", "created_at", false) : Promise.resolve([profile]),
+          query("seats", "*", "seat_no", true),
+          query("payments", "*", "created_at", false),
+          query("notices", "*", "created_at", false),
+          query("attendance", "student_id,check_date,status,checked_in_at")
+        ]);
+        const activeStudents = students.filter(s => s.role === "student");
+        const occupied = seats.filter(s => s.status === "occupied").length;
+        const paid = fees.filter(f => f.status === "paid").reduce((a, b) => a + Number(b.amount || 0), 0);
+        const pendingCount = fees.filter(f => f.status !== "paid").length;
+
+        $("#pageContent").innerHTML = `
+          <div class="welcome-row">
+            <div><h2>${isAdmin() ? t("welcomeAdmin") : t("welcomeStudent") + " " + esc(profile.full_name || "student") + "."}</h2><p>${isAdmin() ? t("welcomeAdminSub") : t("welcomeStudentSub")}</p></div>
+            ${isAdmin() ? `<button class="btn btn-primary btn-sm" onclick="window.openModal('notice')">${t("postNotice")}</button>` : ""}
+          </div>
+          <div class="metric-grid">
+            ${metric(t("totalStudents"), isAdmin() ? activeStudents.length : "—", isAdmin() ? t("registeredAccounts") : t("yourAccount"), "♙")}
+            ${metric(t("occupiedSeats"), `${occupied}/${seats.length}`, `${seats.length - occupied} ${t("availableReserved")}`, "▦")}
+            ${metric(t("feeCollection"), isAdmin() ? money(paid) : (fees[0]?.status ? t(fees[0].status) : "—"), isAdmin() ? `${pendingCount} ${t("pendingOverdue")}` : t("latestFeeStatus"), "₹")}
+            ${metric(t("noticesTitle"), notices.length, t("activeAnnouncements"), "▤")}
+          </div>
+          <div class="dashboard-grid">
+            <div class="panel">
+              <div class="panel-head">
+                <div><h3>${isAdmin() ? t("recentStudents") : t("myMembership")}</h3><p>${isAdmin() ? t("latestAccounts") : t("seatAndShift")}</p></div>
+                ${!isAdmin() ? `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-soft btn-sm" onclick="window.openShiftRequestModal()">⇄ ${langCode() === "hi" ? "शिफ्ट बदलें" : "Request Shift"}</button><button class="btn btn-soft btn-sm" onclick="window.openEditProfileModal()">✎ ${langCode() === "hi" ? "प्रोफ़ाइल एडिट" : "Edit Profile"}</button></div>` : ""}
+              </div>
+              ${isAdmin() ? `<div class="table-wrap"><table><thead><tr><th>${t("thName")}</th><th>${t("thShift")}</th><th>${t("thSeat")}</th></tr></thead><tbody>${activeStudents.slice(0, 5).map(s => `<tr><td><b>${esc(s.full_name)}</b><br><small>${esc(s.email)}</small></td><td>${esc(s.shift)}</td><td>${s.seat_no ? "#" + s.seat_no : "—"}</td></tr>`).join("") || '<tr><td colspan="3" class="empty">No students yet.</td></tr>'}</tbody></table></div>`
+              : `<div class="student-card"><div class="avatar">${esc((profile.full_name || "S")[0].toUpperCase())}</div><div><b>${esc(profile.full_name)}</b><small>${esc(profile.email)}${profile.phone ? " • " + esc(profile.phone) : ""}</small><small>${t("thShift")}: ${esc(profile.shift)} • ${t("thSeat")}: ${profile.seat_no ? "#" + profile.seat_no : "Unassigned"}</small></div></div>`}
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><h3>${t("latestNotices")}</h3><p>${t("updatesFromLib")}</p></div></div>
+              ${notices.slice(0, 4).map(n => `<div class="notice-item"><b>${esc(n.title)}</b><p>${esc(n.body)}</p><small>${dateLabel(n.created_at)}</small></div>`).join("") || '<div class="empty">No notices yet.</div>'}
+            </div>
+          </div>
+          ${isAdmin() ? `
+            <div class="dashboard-grid">
+              <div class="panel"><div class="panel-head"><div><h3>${langCode() === "hi" ? "मासिक फीस संग्रह सारांश" : "Monthly Fee Summary"}</h3><p>${langCode() === "hi" ? "प्राप्त बनाम बकाया" : "Paid vs. Due by month"}</p></div><button class="btn btn-soft btn-sm" onclick="document.querySelector('[data-page=fees]')?.click()">View →</button></div><div class="month-summary-list">${buildMonthlyFeeSummary(fees)}</div></div>
+              <div class="panel"><div class="panel-head"><div><h3>${langCode() === "hi" ? "भुगतान माध्यम सारांश" : "Payment Mode Breakdown"}</h3><p>UPI, Cash & Card</p></div></div><div class="month-summary-list">${buildPaymentModeSummary(fees)}</div></div>
+            </div>
+            <div class="panel"><div class="panel-head"><div><h3>${langCode() === "hi" ? "शिफ्ट अनुसार सीट ऑक्यूपेंसी" : "Shift Occupancy Breakdown"}</h3><p>${seats.length} seats</p></div><button class="btn btn-soft btn-sm" onclick="document.querySelector('[data-page=seats]')?.click()">Seats →</button></div><div class="shift-occupancy-grid">${buildShiftOccupancySummary(activeStudents, seats)}</div></div>
+            <div class="panel"><div class="panel-head"><div><h3>${langCode() === "hi" ? "आज की उपस्थिति सारांश" : "Today's Attendance Summary"}</h3><p>Present vs Absent</p></div><button class="btn btn-soft btn-sm" onclick="document.querySelector('[data-page=attendance]')?.click()">Attendance →</button></div>${buildTodayAttendanceSummary(activeStudents, attendance)}</div>
+          ` : `${buildMyAttendanceCard(attendance)}${buildMyFeeHistoryCard(fees)}`}`;
+      }
+
+      async function renderStudents() {
+        const profiles = await query("profiles", "*", "created_at", false);
+        latestStudentsCache = profiles.filter(s => s.role === "student");
+        const lang = langCode();
+        $("#pageContent").innerHTML = `<div class="panel"><div class="panel-head"><div><h3>${t("studentsTitle")} (${latestStudentsCache.length})</h3><p>${t("studentsSub")}</p></div><button class="btn btn-soft btn-sm" onclick="window.exportStudentsCSV()">⬇ ${lang === "hi" ? "CSV डाउनलोड" : "Export CSV"}</button></div><div class="toolbar"><input type="search" id="studentSearchInput" placeholder="${lang === "hi" ? "खोजें..." : "Search name, email, phone, seat..."}" value="${esc(studentSearchQuery)}" /><select id="studentShiftSelect"><option value="all">All Shifts</option><option value="morning" ${studentShiftFilter === "morning" ? "selected" : ""}>${t("morningShift")}</option><option value="evening" ${studentShiftFilter === "evening" ? "selected" : ""}>${t("eveningShift")}</option><option value="full_day" ${studentShiftFilter === "full_day" ? "selected" : ""}>${t("fullDay")}</option></select><span id="studentFilterSummary" style="font-size:11px;color:#778194;margin-left:auto"></span></div><div class="table-wrap"><table><thead><tr><th>${t("thName")}</th><th>${t("thEmail")}</th><th>${t("thPhone")}</th><th>${t("thShift")}</th><th>${t("thSeat")}</th><th>${t("thJoined")}</th><th>${t("thAction")}</th></tr></thead><tbody id="studentsTableBody"></tbody></table></div></div>`;
+        $("#studentSearchInput").oninput = e => { studentSearchQuery = e.target.value; renderStudentRows(); };
+        $("#studentShiftSelect").onchange = e => { studentShiftFilter = e.target.value; renderStudentRows(); };
+        renderStudentRows();
+      }
+      function renderStudentRows() {
+        const q = studentSearchQuery.trim().toLowerCase();
+        filteredStudentsCache = latestStudentsCache.filter(s => (studentShiftFilter === "all" || s.shift === studentShiftFilter) && (!q || `${s.full_name} ${s.email} ${s.phone} ${s.seat_no}`.toLowerCase().includes(q)));
+        $("#studentFilterSummary").textContent = `${filteredStudentsCache.length} / ${latestStudentsCache.length}`;
+        $("#studentsTableBody").innerHTML = filteredStudentsCache.map(s => `<tr><td><b>${esc(s.full_name)}</b></td><td>${esc(s.email)}</td><td>${esc(s.phone || "—")}</td><td>${esc(s.shift)}</td><td>${s.seat_no ? "#" + s.seat_no : "—"}</td><td>${dateLabel(s.created_at)}</td><td><button class="btn btn-soft btn-sm" onclick='window.openEditStudent(${JSON.stringify(s).replace(/'/g, "&#39;")})'>${t("btnEdit")}</button></td></tr>`).join("") || '<tr><td colspan="7" class="empty">No matching students.</td></tr>';
+      }
+
+      async function renderSeats() {
+        const [seats, profiles] = await Promise.all([query("seats", "*", "seat_no", true), query("profiles", "id,full_name,role")]);
+        const map = Object.fromEntries(profiles.map(p => [p.id, p.full_name]));
+        $("#pageContent").innerHTML = `<div class="panel"><div class="panel-head"><div><h3>${t("seatMapTitle")}</h3><p>${t("seatMapSub")}</p></div></div><div class="seat-grid">${seats.map(seat => `<button class="seat ${seat.status}" onclick='window.openSeatModal(${JSON.stringify(seat)})'><b>#${seat.seat_no}</b><span>${seat.status === "available" ? t("seatOpen") : esc(map[seat.student_id] || seat.status)}</span></button>`).join("")}</div></div>`;
+      }
+
+      async function renderFees() {
+        const [fees, profiles] = await Promise.all([query("payments", "*", "created_at", false), query("profiles", "id,full_name,phone,seat_no,role")]);
+        const map = Object.fromEntries(profiles.map(p => [p.id, p]));
+        latestFeesCache = fees.map(f => ({ ...f, student_name: map[f.student_id]?.full_name || "Student", phone: map[f.student_id]?.phone || "", seat_no: map[f.student_id]?.seat_no || "" }));
+        const lang = langCode();
+        $("#pageContent").innerHTML = `<div class="panel"><div class="panel-head"><div><h3>${t("feeRecordsTitle")}</h3><p>${t("feeRecordsSub")}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-soft btn-sm" onclick="window.exportFeesCSV()">⬇ ${lang === "hi" ? "CSV डाउनलोड" : "Export CSV"}</button><button class="btn btn-primary btn-sm" onclick="window.openModal('fee')">${t("recordFee")}</button></div></div><div class="toolbar"><input type="search" id="feeSearchInput" placeholder="${lang === "hi" ? "खोजें..." : "Search name, phone, seat, month..."}" value="${esc(feeSearchQuery)}" /><select id="feeStatusSelect"><option value="all">All Statuses</option><option value="paid" ${feeStatusFilter === "paid" ? "selected" : ""}>${t("paid")}</option><option value="pending" ${feeStatusFilter === "pending" ? "selected" : ""}>${t("pending")}</option><option value="overdue" ${feeStatusFilter === "overdue" ? "selected" : ""}>${t("overdue")}</option></select><span id="feeFilterSummary" style="font-size:11px;color:#778194;margin-left:auto"></span></div><div class="table-wrap"><table><thead><tr><th>${t("thStudent")}</th><th>${t("thMonth")}</th><th>${t("thAmount")}</th><th>${t("thMode")}</th><th>${t("thStatus")}</th><th>${t("thDate")}</th><th>${t("thAction")}</th></tr></thead><tbody id="feesTableBody"></tbody></table></div></div>`;
+        $("#feeSearchInput").oninput = e => { feeSearchQuery = e.target.value; renderFeeRows(); };
+        $("#feeStatusSelect").onchange = e => { feeStatusFilter = e.target.value; renderFeeRows(); };
+        renderFeeRows();
+      }
+      function renderFeeRows() {
+        const lang = langCode(), q = feeSearchQuery.trim().toLowerCase();
+        filteredFeesCache = latestFeesCache.filter(f => (feeStatusFilter === "all" || f.status === feeStatusFilter) && (!q || `${f.student_name} ${f.phone} ${f.seat_no} ${f.month_label}`.toLowerCase().includes(q)));
+        const total = filteredFeesCache.reduce((s, f) => s + Number(f.amount || 0), 0);
+        $("#feeFilterSummary").textContent = `${filteredFeesCache.length} records · ${money(total)}`;
+        $("#feesTableBody").innerHTML = filteredFeesCache.map(f => {
+          const isDue = f.status !== "paid";
+          const cleanPhone = String(f.phone || "").replace(/\D/g, "");
+          const waPhone = cleanPhone.length === 10 ? "91" + cleanPhone : cleanPhone;
+          const msg = lang === "hi" ? `नमस्ते ${f.student_name}, साधना लाइब्रेरी की ${f.month_label} की फीस ₹${f.amount} लंबित है।` : `Hello ${f.student_name}, your Sadhana Library fee of ₹${f.amount} for ${f.month_label} is ${f.status}.`;
+          return `<tr><td><b>${esc(f.student_name)}</b>${f.seat_no ? `<br><small>Seat #${f.seat_no}</small>` : ""}</td><td>${esc(f.month_label)}</td><td>${money(f.amount)}</td><td>${esc(String(f.payment_mode || "").toUpperCase())}</td><td><span class="status ${isDue ? (f.status === "pending" ? "warn" : "bad") : ""}">${esc(t(f.status))}</span></td><td>${dateLabel(f.paid_on)}</td><td>${isDue ? `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="window.markFeePaid('${f.id}')">✓ ${lang === "hi" ? "जमा" : "Paid"}</button>${waPhone ? `<a class="btn btn-soft btn-sm" style="text-decoration:none" href="https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}" target="_blank">💬 WA</a>` : ""}</div>` : `<button class="btn btn-soft btn-sm" onclick="window.openReceiptModal('${f.id}')">🧾 ${lang === "hi" ? "रसीद" : "Receipt"}</button>`}</td></tr>`;
+        }).join("") || '<tr><td colspan="7" class="empty">No matching fee records.</td></tr>';
+      }
+
+      async function renderAttendance() {
+        const [students, records] = await Promise.all([query("profiles", "id,full_name,phone,shift,seat_no,role"), query("attendance", "*", "check_date", false)]);
+        const list = students.filter(s => s.role === "student");
+        const selectedMonth = attendanceSelectedDate.slice(0, 7);
+        const dateMap = Object.fromEntries(records.filter(r => r.check_date === attendanceSelectedDate).map(r => [r.student_id, { status: r.status, checked_in_at: r.checked_in_at }]));
+        const monthStats = {};
+        records.filter(r => String(r.check_date || "").startsWith(selectedMonth)).forEach(r => {
+          if (!monthStats[r.student_id]) monthStats[r.student_id] = { present: 0, total: 0 };
+          monthStats[r.student_id].total++; if (r.status === "present") monthStats[r.student_id].present++;
+        });
+        todayAttendanceCache = list.map(s => {
+          const rec = dateMap[s.id] || {}, ms = monthStats[s.id] || { present: 0, total: 0 };
+          return { date: attendanceSelectedDate, full_name: s.full_name || "", phone: s.phone || "", shift: s.shift || "", seat_no: s.seat_no || "", status: rec.status || "not marked", checked_in_at: rec.status === "present" ? timeLabel(rec.checked_in_at) : "—", month_present: ms.present, month_total: ms.total, month_pct: ms.total ? Math.round((ms.present / ms.total) * 100) + "%" : "—" };
+        });
+        const lang = langCode(), todayStr = new Date().toISOString().slice(0, 10);
+        $("#pageContent").innerHTML = `<div class="panel"><div class="panel-head"><div><h3>${t("attendanceTitle")} — ${dateLabel(attendanceSelectedDate)}</h3><p>${t("attendanceSub")}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-soft btn-sm" onclick="window.openLibraryQRModal()">▦ ${lang === "hi" ? "QR कोड" : "Library QR"}</button><button class="btn btn-primary btn-sm" onclick="window.markAllPresent()">✓ ${lang === "hi" ? "सभी उपस्थित" : "Mark All Present"}</button><button class="btn btn-soft btn-sm" onclick="window.exportAttendanceCSV()">⬇ CSV</button></div></div><div class="toolbar"><input type="date" id="attendanceDateInput" value="${attendanceSelectedDate}" max="${todayStr}" style="width:auto;margin:0" />${attendanceSelectedDate !== todayStr ? `<button class="btn btn-soft btn-sm" id="attendanceTodayBtn">Today</button>` : ""}</div><div class="table-wrap"><table><thead><tr><th>${t("thStudent")}</th><th>${t("thStatus")}</th><th>${lang === "hi" ? "चेक-इन समय" : "Check-in Time"}</th><th>${lang === "hi" ? "मासिक %" : "Monthly %"}</th><th>${t("thMark")}</th></tr></thead><tbody>${list.map(s => {
+          const rec = dateMap[s.id] || {}, st = rec.status || "", ms = monthStats[s.id] || { present: 0, total: 0 };
+          const pct = ms.total ? Math.round((ms.present / ms.total) * 100) : null;
+          return `<tr><td><b>${esc(s.full_name)}</b>${s.seat_no ? `<br><small>Seat #${s.seat_no}</small>` : ""}</td><td><span class="status ${st === "absent" ? "bad" : st === "present" ? "" : "warn"}">${esc(st ? t(st) : t("notMarked"))}</span></td><td><small>${st === "present" ? esc(timeLabel(rec.checked_in_at)) : "—"}</small></td><td>${pct === null ? '<span class="status warn">—</span>' : `<span class="status ${pct >= 75 ? "" : pct >= 50 ? "warn" : "bad"}">${pct}%</span> <small>${ms.present}/${ms.total}</small>`}</td><td><button class="btn btn-soft btn-sm" onclick="window.markAttendance('${s.id}','present')">${t("btnPresent")}</button> <button class="btn btn-sm" onclick="window.markAttendance('${s.id}','absent')">${t("btnAbsent")}</button></td></tr>`;
+        }).join("") || '<tr><td colspan="5" class="empty">No students found.</td></tr>'}</tbody></table></div></div>`;
+        $("#attendanceDateInput").onchange = e => { if (e.target.value) { attendanceSelectedDate = e.target.value; renderAttendance(); } };
+        if ($("#attendanceTodayBtn")) $("#attendanceTodayBtn").onclick = () => { attendanceSelectedDate = todayStr; renderAttendance(); };
+      }
+
+      async function renderNotices() {
+        const notices = await query("notices", "*", "created_at", false);
+        $("#pageContent").innerHTML = `<div class="panel"><div class="panel-head"><div><h3>${t("libNoticesTitle")}</h3><p>${t("libNoticesSub")}</p></div>${isAdmin() ? `<button class="btn btn-primary btn-sm" onclick="window.openModal('notice')">${t("newNotice")}</button>` : ""}</div>${notices.map(n => `<div class="notice-item"><b>${esc(n.title)}</b><p>${esc(n.body)}</p><small>${dateLabel(n.created_at)}</small>${isAdmin() ? ` · <button class="danger-link" onclick="window.deleteNotice('${n.id}')">${t("btnDelete")}</button>` : ""}</div>`).join("") || '<div class="empty">No notices yet.</div>'}</div>`;
+      }
+
+      function closeModal() { document.querySelector(".modal-backdrop")?.remove(); }
+      function showModal(title, subtitle, innerHtml, onSubmit) {
+        closeModal();
+        const wrap = document.createElement("div");
+        wrap.className = "modal-backdrop";
+        wrap.innerHTML = `<div class="modal"><h3>${title}</h3><p>${subtitle}</p><form id="modalForm">${innerHtml}<div class="modal-actions"><button type="button" class="btn btn-soft" id="cancelModal">${t("btnCancel")}</button><button type="submit" class="btn btn-primary">${t("btnSave")}</button></div></form></div>`;
+        document.body.appendChild(wrap);
+        wrap.querySelector("#cancelModal").onclick = closeModal;
+        wrap.querySelector("#modalForm").onsubmit = async e => { e.preventDefault(); try { await onSubmit(new FormData(e.target)); closeModal(); } catch (err) { toast(err.message); } };
+      }
+
+      window.openModal = async type => {
+        if (type === "notice") {
+          showModal("Post Notice", "Share an update with all students.", `<label>Title<input name="title" required></label><label>Message<textarea name="body" rows="4" required></textarea></label>`, async fd => {
+            const { error } = await client.from("notices").insert({ title: fd.get("title"), body: fd.get("body"), created_by: currentUser.id });
+            if (error) throw error; toast("Notice posted."); renderPage(activePage);
+          });
+        } else if (type === "fee") {
+          const students = (await query("profiles", "id,full_name,role")).filter(s => s.role === "student");
+          const opts = students.map(s => `<option value="${s.id}">${esc(s.full_name)}</option>`).join("");
+          showModal("Record Fee Payment", "Log a monthly fee payment.", `<label>Student<select name="student_id" required>${opts}</select></label><label>Month<input name="month_label" required placeholder="January 2027"></label><label>Amount (₹)<input name="amount" type="number" min="0" required value="500"></label><label>Mode<select name="payment_mode"><option value="upi">UPI</option><option value="cash">Cash</option><option value="card">Card</option></select></label><label>Status<select name="status"><option value="paid">Paid</option><option value="pending">Pending</option><option value="overdue">Overdue</option></select></label>`, async fd => {
+            const { error } = await client.from("payments").insert({ student_id: fd.get("student_id"), month_label: fd.get("month_label"), amount: Number(fd.get("amount")), payment_mode: fd.get("payment_mode"), status: fd.get("status") });
+            if (error) throw error; toast("Payment saved."); renderFees();
+          });
+        }
+      };
+
+      window.openEditStudent = s => {
+        showModal("Edit Student", s.email, `<label>Full Name<input name="full_name" value="${esc(s.full_name)}" required></label><label>Phone<input name="phone" value="${esc(s.phone || "")}"></label><label>Shift<select name="shift"><option value="morning" ${s.shift === "morning" ? "selected" : ""}>Morning</option><option value="evening" ${s.shift === "evening" ? "selected" : ""}>Evening</option><option value="full_day" ${s.shift === "full_day" ? "selected" : ""}>Full Day</option></select></label><label>Seat No (1–52)<input name="seat_no" type="number" min="1" max="52" value="${s.seat_no || ""}"></label>`, async fd => {
+          const { error } = await client.from("profiles").update({ full_name: fd.get("full_name"), phone: fd.get("phone"), shift: fd.get("shift"), seat_no: fd.get("seat_no") ? Number(fd.get("seat_no")) : null }).eq("id", s.id);
+          if (error) throw error; toast("Student updated."); renderStudents();
+        });
+      };
+
+      window.openEditProfileModal = () => {
+        showModal("Edit My Profile", "Update your name and phone number.", `<label>Full Name<input name="full_name" value="${esc(profile.full_name || "")}" required></label><label>Phone<input name="phone" type="tel" value="${esc(profile.phone || "")}"></label>`, async fd => {
+          const fullName = String(fd.get("full_name") || "").trim(), phone = String(fd.get("phone") || "").trim();
+          const { error } = await client.from("profiles").update({ full_name: fullName, phone }).eq("id", currentUser.id);
+          if (error) throw error;
+          profile.full_name = fullName; profile.phone = phone; $("#sideName").textContent = fullName;
+          toast("Profile updated."); renderOverview();
+        });
+      };
+
+      window.openShiftRequestModal = () => {
+        const opts = [{ v: "morning", l: "Morning Shift (6AM–2PM)" }, { v: "evening", l: "Evening Shift (2PM–10PM)" }, { v: "full_day", l: "Full Day (6AM–10PM)" }].filter(o => o.v !== profile.shift).map(o => `<option>${o.l}</option>`).join("");
+        showModal("Request Shift Change", `Current shift: ${profile.shift}`, `<label>New Shift<select name="new_shift">${opts}</select></label><label>Reason<textarea name="reason" rows="2"></textarea></label>`, async fd => {
+          const msg = `Hello, I am ${profile.full_name} (Seat: ${profile.seat_no || "—"}). Requesting shift change from ${profile.shift} to ${fd.get("new_shift")}. ${fd.get("reason") || ""}`;
+          window.open(`https://wa.me/917652026852?text=${encodeURIComponent(msg)}`, "_blank");
+        });
+      };
+
+      window.openSeatModal = async seat => {
+        const students = (await query("profiles", "id,full_name,role")).filter(s => s.role === "student");
+        const opts = `<option value="">— Unassigned —</option>` + students.map(s => `<option value="${s.id}" ${seat.student_id === s.id ? "selected" : ""}>${esc(s.full_name)}</option>`).join("");
+        showModal(`Seat #${seat.seat_no}`, "Update status or assign a student.", `<label>Status<select name="status"><option value="available" ${seat.status === "available" ? "selected" : ""}>Available</option><option value="occupied" ${seat.status === "occupied" ? "selected" : ""}>Occupied</option><option value="reserved" ${seat.status === "reserved" ? "selected" : ""}>Reserved</option></select></label><label>Student<select name="student_id">${opts}</select></label>`, async fd => {
+          const { error } = await client.from("seats").update({ status: fd.get("status"), student_id: fd.get("student_id") || null, updated_at: new Date().toISOString() }).eq("seat_no", seat.seat_no);
+          if (error) throw error; toast(`Seat #${seat.seat_no} updated.`); renderSeats();
+        });
+      };
+
+      window.markFeePaid = async id => {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const { error } = await client.from("payments").update({ status: "paid", paid_on: todayStr }).eq("id", id);
+        if (error) { toast(error.message); return; }
+        const row = latestFeesCache.find(f => String(f.id) === String(id));
+        if (row) { row.status = "paid"; row.paid_on = todayStr; }
+        toast("Fee marked as paid."); renderFeeRows();
+      };
+
+      window.openReceiptModal = id => {
+        const f = latestFeesCache.find(r => String(r.id) === String(id));
+        if (!f) return;
+        closeModal();
+        const wrap = document.createElement("div");
+        wrap.className = "modal-backdrop receipt-backdrop";
+        wrap.innerHTML = `<div class="modal receipt-modal"><div id="printableReceipt" class="receipt-card"><div class="receipt-header"><div class="brand"><span class="brand-mark">S</span><span>SADHANA<small>LIBRARY</small></span></div><div class="receipt-badge">FEE RECEIPT</div></div><div class="receipt-meta"><div><small>Receipt No.</small><b>SL-${esc(String(f.id).slice(0, 8).toUpperCase())}</b></div><div style="text-align:right"><small>Date</small><b>${dateLabel(f.paid_on)}</b></div></div><div class="receipt-body"><div class="receipt-row"><span>Student</span><b>${esc(f.student_name)}</b></div><div class="receipt-row"><span>Seat</span><b>${f.seat_no ? "#" + f.seat_no : "—"}</b></div><div class="receipt-row"><span>Month</span><b>${esc(f.month_label)}</b></div><div class="receipt-row"><span>Mode</span><b>${esc(String(f.payment_mode || "").toUpperCase())}</b></div></div><div class="receipt-total"><span>Total Paid</span><strong>${money(f.amount)}</strong></div><div class="receipt-footer"><p>Sadhana Library, Gujaini, Kanpur · 7652026852</p></div></div><div class="modal-actions no-print"><button class="btn btn-soft" id="cR">Close</button><button class="btn btn-primary" onclick="window.print()">🖨 Print</button></div></div>`;
+        document.body.appendChild(wrap);
+        wrap.querySelector("#cR").onclick = closeModal;
+      };
+
+      window.markAttendance = async (studentId, status) => {
+        const { error } = await client.from("attendance").upsert({ student_id: studentId, check_date: attendanceSelectedDate, status, checked_in_at: status === "present" ? new Date().toISOString() : null }, { onConflict: "student_id,check_date" });
+        if (error) { toast(error.message); return; }
+        toast(`Marked ${status}.`); renderAttendance();
+      };
+
+      window.markAllPresent = async () => {
+        if (!window.confirm(`Mark all students Present for ${attendanceSelectedDate}?`)) return;
+        const students = (await query("profiles", "id,role")).filter(s => s.role === "student");
+        if (!students.length) return;
+        const nowIso = new Date().toISOString();
+        const { error } = await client.from("attendance").upsert(students.map(s => ({ student_id: s.id, check_date: attendanceSelectedDate, status: "present", checked_in_at: nowIso })), { onConflict: "student_id,check_date" });
+        if (error) { toast(error.message); return; }
+        toast("All marked Present."); renderAttendance();
+      };
+
+      window.deleteNotice = async id => {
+        const { error } = await client.from("notices").delete().eq("id", id);
+        if (error) { toast(error.message); return; }
+        toast("Notice deleted."); renderNotices();
+      };
+
+      function downloadCSV(filename, headers, rows) {
+        const escCSV = v => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+        const csv = "\uFEFF" + [headers.join(","), ...rows.map(r => r.map(escCSV).join(","))].join("\n");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+        a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      }
+      window.exportFeesCSV = () => {
+        const src = filteredFeesCache.length ? filteredFeesCache : latestFeesCache;
+        if (!src.length) return toast("No fee records.");
+        downloadCSV(`sadhana-fees-${new Date().toISOString().slice(0, 10)}.csv`, ["Student", "Phone", "Seat", "Month", "Amount", "Mode", "Status", "Paid On"], src.map(f => [f.student_name, f.phone, f.seat_no, f.month_label, f.amount, f.payment_mode, f.status, f.paid_on]));
+      };
+      window.exportStudentsCSV = () => {
+        const src = filteredStudentsCache.length ? filteredStudentsCache : latestStudentsCache;
+        if (!src.length) return toast("No students.");
+        downloadCSV(`sadhana-students-${new Date().toISOString().slice(0, 10)}.csv`, ["Name", "Email", "Phone", "Shift", "Seat", "Joined"], src.map(s => [s.full_name, s.email, s.phone, s.shift, s.seat_no, (s.created_at || "").slice(0, 10)]));
+      };
+      window.exportAttendanceCSV = () => {
+        if (!todayAttendanceCache.length) return toast("No attendance data.");
+        downloadCSV(`sadhana-attendance-${attendanceSelectedDate}.csv`, ["Date", "Name", "Phone", "Shift", "Seat", "Status", "Check-in Time", "Month Present", "Month Total", "Monthly %"], todayAttendanceCache.map(r => [r.date, r.full_name, r.phone, r.shift, r.seat_no, r.status, r.checked_in_at, r.month_present, r.month_total, r.month_pct]));
+      };
+
+      window.openLibraryQRModal = async () => {
+        const { data, error } = await client.from("library_settings").select("key,value").in("key", ["checkin_token", "gps_enabled", "gps_lat", "gps_lng", "gps_radius_m"]);
+        if (error || !data?.length) return toast(error?.message || "Run SQL setup first.");
+        const cfg = Object.fromEntries(data.map(r => [r.key, r.value]));
+        const token = cfg.checkin_token || "SADHANA-000000";
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(token)}`;
+        closeModal();
+        const wrap = document.createElement("div");
+        wrap.className = "modal-backdrop receipt-backdrop";
+        wrap.innerHTML = `<div class="modal receipt-modal" style="text-align:center"><div id="printableReceipt" class="receipt-card"><div class="receipt-header" style="flex-direction:column;gap:6px"><div class="brand"><span class="brand-mark">S</span><span>SADHANA<small>LIBRARY</small></span></div><div class="receipt-badge">DAILY CHECK-IN QR</div></div><div style="margin:14px auto;padding:10px;background:#fff;border-radius:12px;display:inline-block"><img src="${qrUrl}" width="200" height="200" alt="QR"/></div><div style="font:800 15px Manrope;letter-spacing:2px;margin:6px 0">${esc(token)}</div><div class="receipt-footer"><p>Sadhana Library, Gujaini, Kanpur</p></div></div><form id="gpsForm" class="no-print" style="text-align:left;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:10px"><label style="display:flex;gap:8px;align-items:center;margin:0 0 8px"><input type="checkbox" id="gEn" ${cfg.gps_enabled === "true" ? "checked" : ""} style="width:auto;margin:0"/> Require GPS near Sadhana Library</label><div style="display:grid;grid-template-columns:1fr 1fr 80px;gap:6px"><input id="gLat" value="${esc(cfg.gps_lat)}" placeholder="Lat"/><input id="gLng" value="${esc(cfg.gps_lng)}" placeholder="Lng"/><input id="gRad" type="number" value="${esc(cfg.gps_radius_m)}" placeholder="m"/></div><div style="display:flex;justify-content:space-between;margin-top:8px"><button type="button" class="btn btn-soft btn-sm" id="gLoc">📍 My Location</button><button type="submit" class="btn btn-ink btn-sm">Save GPS</button></div></form><div class="modal-actions no-print" style="justify-content:space-between"><button class="btn btn-soft" id="rQr">↻ Rotate</button><div style="display:flex;gap:6px"><button class="btn btn-soft" id="cQr">Close</button><button class="btn btn-primary" onclick="window.print()">🖨 Print</button></div></div></div>`;
+        document.body.appendChild(wrap);
+        wrap.querySelector("#cQr").onclick = closeModal;
+        wrap.querySelector("#rQr").onclick = async () => {
+          const tok = "SADHANA-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+          await client.from("library_settings").upsert({ key: "checkin_token", value: tok, updated_at: new Date().toISOString() });
+          window.openLibraryQRModal();
+        };
+        wrap.querySelector("#gLoc").onclick = () => navigator.geolocation?.getCurrentPosition(p => { wrap.querySelector("#gLat").value = p.coords.latitude.toFixed(6); wrap.querySelector("#gLng").value = p.coords.longitude.toFixed(6); toast("Location filled."); });
+        wrap.querySelector("#gpsForm").onsubmit = async e => {
+          e.preventDefault(); const now = new Date().toISOString();
+          const { error: err } = await client.from("library_settings").upsert([
+            { key: "gps_enabled", value: String(wrap.querySelector("#gEn").checked), updated_at: now },
+            { key: "gps_lat", value: wrap.querySelector("#gLat").value.trim(), updated_at: now },
+            { key: "gps_lng", value: wrap.querySelector("#gLng").value.trim(), updated_at: now },
+            { key: "gps_radius_m", value: wrap.querySelector("#gRad").value.trim(), updated_at: now }
+          ]);
+          toast(err ? err.message : "GPS settings saved.");
+        };
+      };
+
+      window.openStudentQRScanner = () => {
+        let qr = null;
+        const stop = async () => { if (qr) { try { await qr.stop(); qr.clear(); } catch (_e) {} qr = null; } };
+        const submit = async tok => {
+          await stop();
+          let p_lat = null, p_lng = null;
+          const { data: flag } = await client.from("library_settings").select("value").eq("key", "gps_enabled").maybeSingle();
+          if (flag?.value === "true") {
+            try {
+              const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 10000 }));
+              p_lat = pos.coords.latitude; p_lng = pos.coords.longitude;
+            } catch (_e) { return toast("Location permission required."); }
+          }
+          const { data, error } = await client.rpc("mark_self_attendance", { p_token: tok, p_lat, p_lng });
+          if (error || !data?.ok) return toast(error?.message || data?.error || "Invalid QR code.");
+          closeModal(); toast("Checked in! ✓"); renderOverview();
+        };
+        closeModal();
+        const wrap = document.createElement("div");
+        wrap.className = "modal-backdrop";
+        wrap.innerHTML = `<div class="modal"><h3>Library QR Check-In</h3><div id="qrBox" style="width:100%;border-radius:10px;overflow:hidden;margin:10px 0"></div><form id="mTok"><label>Or enter code<input id="mIn" placeholder="SADHANA-XXXXXX" required/></label><div class="modal-actions"><button type="button" class="btn btn-soft" id="cS">Cancel</button><button type="submit" class="btn btn-primary">Check In</button></div></form></div>`;
+        document.body.appendChild(wrap);
+        wrap.querySelector("#cS").onclick = async () => { await stop(); closeModal(); };
+        wrap.querySelector("#mTok").onsubmit = e => { e.preventDefault(); submit(wrap.querySelector("#mIn").value.trim()); };
+        if (window.Html5Qrcode) {
+          qr = new window.Html5Qrcode("qrBox");
+          qr.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 210, height: 210 } }, txt => submit(txt), () => {}).catch(() => {});
+        }
+      };
+
+      window.addEventListener("sadhana:langchange", () => {
+        updateHeaderDate();
+        if (profile) renderPage(activePage);
+      });
+
+      initTheme();
+      init();
+    })();
+  </script>
+</body>
+</html>
