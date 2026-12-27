@@ -866,14 +866,30 @@ window.SUPABASE_ANON_KEY = "sb_publishable_NGzIWt51AHSmGjW5LsKzUg_as4xVz2G";
       };
 
       window.openSeatModal = async seat => {
-        const students = (await query("profiles", "id,full_name,role")).filter(s => s.role === "student");
-        const opts = `<option value="">— Unassigned —</option>` + students.map(s => `<option value="${s.id}" ${seat.student_id === s.id ? "selected" : ""}>${esc(s.full_name)}</option>`).join("");
-        showModal(`Seat #${seat.seat_no}`, "Update status or assign a student.", `<label>Status<select name="status"><option value="available" ${seat.status === "available" ? "selected" : ""}>Available</option><option value="occupied" ${seat.status === "occupied" ? "selected" : ""}>Occupied</option><option value="reserved" ${seat.status === "reserved" ? "selected" : ""}>Reserved</option></select></label><label>Student<select name="student_id">${opts}</select></label>`, async fd => {
-          const { error } = await client.from("seats").update({ status: fd.get("status"), student_id: fd.get("student_id") || null, updated_at: new Date().toISOString() }).eq("seat_no", seat.seat_no);
-          if (error) throw error; toast(`Seat #${seat.seat_no} updated.`); renderSeats();
-        });
-      };
+  const students = (await query("profiles", "id,full_name,role")).filter(s => s.role === "student");
+  const opts = `<option value="">— Unassigned —</option>` + students.map(s => `<option value="${s.id}" ${seat.student_id === s.id ? "selected" : ""}>${esc(s.full_name)}</option>`).join("");
+  showModal(`Seat #${seat.seat_no}`, "Update status or assign a student.", `<label>Status<select name="status"><option value="available" ${seat.status === "available" ? "selected" : ""}>Available</option><option value="occupied" ${seat.status === "occupied" ? "selected" : ""}>Occupied</option><option value="reserved" ${seat.status === "reserved" ? "selected" : ""}>Reserved</option></select></label><label>Student<select name="student_id">${opts}</select></label>`, async fd => {
+    const newStatus = fd.get("status");
+    const newStudentId = newStatus === "available" ? null : (fd.get("student_id") || null);
 
+    // 1. Seats table update karein
+    const { error } = await client.from("seats").update({ status: newStatus, student_id: newStudentId, updated_at: new Date().toISOString() }).eq("seat_no", seat.seat_no);
+    if (error) throw error;
+
+    // 2. Purane student ka seat_no khali karein (agar is seat par koi tha)
+    if (seat.student_id && seat.student_id !== newStudentId) {
+      await client.from("profiles").update({ seat_no: null }).eq("id", seat.student_id);
+    }
+
+    // 3. Naye student ke profile mein ye seat_no set karein
+    if (newStudentId) {
+      await client.from("profiles").update({ seat_no: Number(seat.seat_no) }).eq("id", newStudentId);
+    }
+
+    toast(`Seat #${seat.seat_no} updated.`);
+    renderSeats();
+  });
+};
       window.markFeePaid = async id => {
         const todayStr = new Date().toISOString().slice(0, 10);
         const { error } = await client.from("payments").update({ status: "paid", paid_on: todayStr }).eq("id", id);
