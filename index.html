@@ -737,11 +737,28 @@ window.SUPABASE_ANON_KEY = "sb_publishable_NGzIWt51AHSmGjW5LsKzUg_as4xVz2G";
         $("#studentsTableBody").innerHTML = filteredStudentsCache.map(s => `<tr><td><b>${esc(s.full_name)}</b></td><td>${esc(s.email)}</td><td>${esc(s.phone || "—")}</td><td>${esc(s.shift)}</td><td>${s.seat_no ? "#" + s.seat_no : "—"}</td><td>${dateLabel(s.created_at)}</td><td><button class="btn btn-soft btn-sm" onclick='window.openEditStudent(${JSON.stringify(s).replace(/'/g, "&#39;")})'>${t("btnEdit")}</button></td></tr>`).join("") || '<tr><td colspan="7" class="empty">No matching students.</td></tr>';
       }
 
-      async function renderSeats() {
-        const [seats, profiles] = await Promise.all([query("seats", "*", "seat_no", true), query("profiles", "id,full_name,role")]);
-        const map = Object.fromEntries(profiles.map(p => [p.id, p.full_name]));
-        $("#pageContent").innerHTML = `<div class="panel"><div class="panel-head"><div><h3>${t("seatMapTitle")}</h3><p>${t("seatMapSub")}</p></div></div><div class="seat-grid">${seats.map(seat => `<button class="seat ${seat.status}" onclick='window.openSeatModal(${JSON.stringify(seat)})'><b>#${seat.seat_no}</b><span>${seat.status === "available" ? t("seatOpen") : esc(map[seat.student_id] || seat.status)}</span></button>`).join("")}</div></div>`;
-      }
+  async function renderSeats() {
+  const [seats, profiles] = await Promise.all([
+    query("seats", "*", "seat_no", true),
+    query("profiles", "id,full_name,role,seat_no")
+  ]);
+
+  // Seedha profiles table (Students tab) ke seat_no se match karega
+  const seatOwnerMap = {};
+  profiles.forEach(p => {
+    if (p.role === "student" && p.seat_no) {
+      seatOwnerMap[Number(p.seat_no)] = p;
+    }
+  });
+
+  $("#pageContent").innerHTML = `<div class="panel"><div class="panel-head"><div><h3>${t("seatMapTitle")}</h3><p>${t("seatMapSub")}</p></div></div><div class="seat-grid">${seats.map(seat => {
+    const owner = seatOwnerMap[Number(seat.seat_no)];
+    const displayStatus = owner ? "occupied" : "available";
+    const displayName = owner ? esc(owner.full_name) : t("seatOpen");
+    const seatData = { ...seat, status: displayStatus, student_id: owner ? owner.id : null };
+    return `<button class="seat ${displayStatus}" onclick='window.openSeatModal(${JSON.stringify(seatData).replace(/'/g, "&#39;")})'><b>#${seat.seat_no}</b><span>${displayName}</span></button>`;
+  }).join("")}</div></div>`;
+}
 
       async function renderFees() {
         const [fees, profiles] = await Promise.all([query("payments", "*", "created_at", false), query("profiles", "id,full_name,phone,seat_no,role")]);
