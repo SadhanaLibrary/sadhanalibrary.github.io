@@ -675,7 +675,7 @@ let latestStudentsCache = [], filteredStudentsCache = [], studentSearchQuery = "
 
       async function renderOverview() {
         const [students, seats, fees, notices, attendance] = await Promise.all([
-          isAdmin() ? query("profiles", "id,full_name,email,role,shift,seat_no,created_at", "created_at", false) : Promise.resolve([profile]),
+          isAdmin() ? query("profiles", "id,full_name,email,role,shift,shift_timing,seat_no,status,created_at", "created_at", false) : Promise.resolve([profile]),
           query("seats", "*", "seat_no", true),
           query("payments", "*", "created_at", false),
           query("notices", "*", "created_at", false),
@@ -726,28 +726,36 @@ const activeStudents = students.filter(s => s.role === "student" && (s.status ||
         const profiles = await query("profiles", "*", "created_at", false);
         latestStudentsCache = profiles.filter(s => s.role === "student");
         const lang = langCode();
-        $("#pageContent").innerHTML = `<div class="panel"><div class="panel-head"><div><h3>${t("studentsTitle")} (${latestStudentsCache.length})</h3><p>${t("studentsSub")}</p></div><button class="btn btn-soft btn-sm" onclick="window.exportStudentsCSV()">⬇ ${lang === "hi" ? "CSV डाउनलोड" : "Export CSV"}</button></div><div class="toolbar"><input type="search" id="studentSearchInput" placeholder="${lang === "hi" ? "खोजें..." : "Search name, email, phone, seat..."}" value="${esc(studentSearchQuery)}" /><select id="studentShiftSelect"><option value="all">All Shifts</option><option value="morning" ${studentShiftFilter === "morning" ? "selected" : ""}>${t("morningShift")}</option><option value="evening" ${studentShiftFilter === "evening" ? "selected" : ""}>${t("eveningShift")}</option><option value="full_day" ${studentShiftFilter === "full_day" ? "selected" : ""}>${t("fullDay")}</option></select><span id="studentFilterSummary" style="font-size:11px;color:#778194;margin-left:auto"></span></div><div class="table-wrap"><table><thead><tr><th>${t("thName")}</th><th>${t("thEmail")}</th><th>${t("thPhone")}</th><th>${t("thShift")}</th><th>${t("thSeat")}</th><th>${t("thJoined")}</th><th>${t("thAction")}</th></tr></thead><tbody id="studentsTableBody"></tbody></table></div></div>`;
+        $("#pageContent").innerHTML = `<div class="panel"><div class="panel-head"><div><h3>${t("studentsTitle")} (${latestStudentsCache.length})</h3><p>${t("studentsSub")}</p></div><button class="btn btn-soft btn-sm" onclick="window.exportStudentsCSV()">⬇ ${lang === "hi" ? "CSV डाउनलोड" : "Export CSV"}</button></div><div class="toolbar"><input type="search" id="studentSearchInput" placeholder="${lang === "hi" ? "खोजें..." : "Search name, email, phone, seat..."}" value="${esc(studentSearchQuery)}" /><select id="studentStatusSelect"><option value="active" ${studentStatusFilter === "active" ? "selected" : ""}>${lang === "hi" ? "सक्रिय (Active)" : "Active Students"}</option><option value="left" ${studentStatusFilter === "left" ? "selected" : ""}>${lang === "hi" ? "छोड़ चुके (Left)" : "Left / Inactive"}</option><option value="all" ${studentStatusFilter === "all" ? "selected" : ""}>${lang === "hi" ? "सभी (All)" : "All"}</option></select><select id="studentShiftSelect"><option value="all">All Shifts</option><option value="morning" ${studentShiftFilter === "morning" ? "selected" : ""}>${t("morningShift")}</option><option value="evening" ${studentShiftFilter === "evening" ? "selected" : ""}>${t("eveningShift")}</option><option value="full_day" ${studentShiftFilter === "full_day" ? "selected" : ""}>${t("fullDay")}</option></select><span id="studentFilterSummary" style="font-size:11px;color:#778194;margin-left:auto"></span></div><div class="table-wrap"><table><thead><tr><th>${t("thName")}</th><th>${t("thEmail")}</th><th>${t("thPhone")}</th><th>${t("thShift")}</th><th>${t("thSeat")}</th><th>${t("thJoined")}</th><th>${t("thAction")}</th></tr></thead><tbody id="studentsTableBody"></tbody></table></div></div>`;
         $("#studentSearchInput").oninput = e => { studentSearchQuery = e.target.value; renderStudentRows(); };
+        $("#studentStatusSelect").onchange = e => { studentStatusFilter = e.target.value; renderStudentRows(); };
         $("#studentShiftSelect").onchange = e => { studentShiftFilter = e.target.value; renderStudentRows(); };
         renderStudentRows();
       }
       function renderStudentRows() {
         const q = studentSearchQuery.trim().toLowerCase();
-        filteredStudentsCache = latestStudentsCache.filter(s => (studentShiftFilter === "all" || s.shift === studentShiftFilter) && (!q || `${s.full_name} ${s.email} ${s.phone} ${s.seat_no}`.toLowerCase().includes(q)));
+        filteredStudentsCache = latestStudentsCache.filter(s =>
+          (studentStatusFilter === "all" || (s.status || "active") === studentStatusFilter) &&
+          (studentShiftFilter === "all" || s.shift === studentShiftFilter) &&
+          (!q || `${s.full_name} ${s.email} ${s.phone} ${s.seat_no} ${s.shift_timing || ""}`.toLowerCase().includes(q))
+        );
         $("#studentFilterSummary").textContent = `${filteredStudentsCache.length} / ${latestStudentsCache.length}`;
-        $("#studentsTableBody").innerHTML = filteredStudentsCache.map(s => `<tr><td><b>${esc(s.full_name)}</b></td><td>${esc(s.email)}</td><td>${esc(s.phone || "—")}</td><td>${esc(s.shift)}</td><td>${s.seat_no ? "#" + s.seat_no : "—"}</td><td>${dateLabel(s.created_at)}</td><td><button class="btn btn-soft btn-sm" onclick='window.openEditStudent(${JSON.stringify(s).replace(/'/g, "&#39;")})'>${t("btnEdit")}</button></td></tr>`).join("") || '<tr><td colspan="7" class="empty">No matching students.</td></tr>';
+        $("#studentsTableBody").innerHTML = filteredStudentsCache.map(s => {
+          const isLeft = (s.status || "active") === "left";
+          return `<tr><td><b>${esc(s.full_name)}</b>${isLeft ? ` <span class="status bad">Left</span>` : ""}</td><td>${esc(s.email)}</td><td>${esc(s.phone || "—")}</td><td>${esc(s.shift)}${s.shift_timing ? `<br><small style="color:#778194">${esc(s.shift_timing)}</small>` : ""}</td><td>${s.seat_no ? "#" + s.seat_no : "—"}</td><td>${dateLabel(s.created_at)}</td><td><button class="btn btn-soft btn-sm" onclick='window.openEditStudent(${JSON.stringify(s).replace(/'/g, "&#39;")})'>${t("btnEdit")}</button></td></tr>`;
+        }).join("") || '<tr><td colspan="7" class="empty">No matching students.</td></tr>';
       }
 
   async function renderSeats() {
   const [seats, profiles] = await Promise.all([
     query("seats", "*", "seat_no", true),
-    query("profiles", "id,full_name,role,seat_no")
+    query("profiles", "id,full_name,role,seat_no,status")
   ]);
 
   // Seedha profiles table (Students tab) ke seat_no se match karega
   const seatOwnerMap = {};
   profiles.forEach(p => {
-    if (p.role === "student" && p.seat_no) {
+    if (p.role === "student" && (p.status || "active") === "active" && p.seat_no) {
       seatOwnerMap[Number(p.seat_no)] = p;
     }
   });
@@ -786,8 +794,8 @@ const activeStudents = students.filter(s => s.role === "student" && (s.status ||
       }
 
       async function renderAttendance() {
-        const [students, records] = await Promise.all([query("profiles", "id,full_name,phone,shift,seat_no,role"), query("attendance", "*", "check_date", false)]);
-        const list = students.filter(s => s.role === "student");
+        const [students, records] = await Promise.all([query("profiles", "id,full_name,phone,shift,seat_no,role,status"), query("attendance", "*", "check_date", false)]);
+        const list = students.filter(s => s.role === "student" && (s.status || "active") === "active");
         const selectedMonth = attendanceSelectedDate.slice(0, 7);
         const dateMap = Object.fromEntries(records.filter(r => r.check_date === attendanceSelectedDate).map(r => [r.student_id, { status: r.status, checked_in_at: r.checked_in_at }]));
         const monthStats = {};
@@ -842,10 +850,54 @@ const activeStudents = students.filter(s => s.role === "student" && (s.status ||
       };
 
       window.openEditStudent = s => {
-        showModal("Edit Student", s.email, `<label>Full Name<input name="full_name" value="${esc(s.full_name)}" required></label><label>Phone<input name="phone" value="${esc(s.phone || "")}"></label><label>Shift<select name="shift"><option value="morning" ${s.shift === "morning" ? "selected" : ""}>Morning</option><option value="evening" ${s.shift === "evening" ? "selected" : ""}>Evening</option><option value="full_day" ${s.shift === "full_day" ? "selected" : ""}>Full Day</option></select></label><label>Seat No (1–52)<input name="seat_no" type="number" min="1" max="52" value="${s.seat_no || ""}"></label>`, async fd => {
-          const { error } = await client.from("profiles").update({ full_name: fd.get("full_name"), phone: fd.get("phone"), shift: fd.get("shift"), seat_no: fd.get("seat_no") ? Number(fd.get("seat_no")) : null }).eq("id", s.id);
-          if (error) throw error; toast("Student updated."); renderStudents();
-        });
+        const curStatus = s.status || "active";
+        showModal(
+          "Edit Student",
+          s.email,
+          `<label>Full Name<input name="full_name" value="${esc(s.full_name)}" required></label>
+           <label>Phone<input name="phone" value="${esc(s.phone || "")}"></label>
+           <label>Status
+             <select name="status">
+               <option value="active" ${curStatus === "active" ? "selected" : ""}>Active</option>
+               <option value="left" ${curStatus === "left" ? "selected" : ""}>Left Library (Free Seat)</option>
+             </select>
+           </label>
+           <label>Shift
+             <select name="shift">
+               <option value="morning" ${s.shift === "morning" ? "selected" : ""}>Morning</option>
+               <option value="evening" ${s.shift === "evening" ? "selected" : ""}>Evening</option>
+               <option value="full_day" ${s.shift === "full_day" ? "selected" : ""}>Full Day</option>
+             </select>
+           </label>
+           <label>Custom Timing (Optional)
+             <input name="shift_timing" value="${esc(s.shift_timing || "")}" placeholder="e.g. 7:00 AM – 1:00 PM">
+           </label>
+           <label>Seat No (1–52)<input name="seat_no" type="number" min="1" max="52" value="${s.seat_no || ""}"></label>`,
+          async fd => {
+            const newStatus = fd.get("status");
+            const seatNo = newStatus === "left" ? null : (fd.get("seat_no") ? Number(fd.get("seat_no")) : null);
+            const { error } = await client.from("profiles").update({
+              full_name: fd.get("full_name"),
+              phone: fd.get("phone"),
+              status: newStatus,
+              shift: fd.get("shift"),
+              shift_timing: String(fd.get("shift_timing") || "").trim(),
+              seat_no: seatNo
+            }).eq("id", s.id);
+            if (error) throw error;
+
+            if (newStatus === "left" && s.seat_no) {
+              await client.from("seats").update({
+                status: "available",
+                student_id: null,
+                updated_at: new Date().toISOString()
+              }).eq("seat_no", s.seat_no);
+            }
+
+            toast(newStatus === "left" ? "Student marked Left & seat freed." : "Student updated.");
+            renderStudents();
+          }
+        );
       };
 
       window.openEditProfileModal = () => {
