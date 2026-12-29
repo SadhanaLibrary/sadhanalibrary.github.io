@@ -757,8 +757,11 @@ const activeStudents = students.filter(s => s.role === "student" && (s.status ||
       }
 
             async function renderStudents() {
-        const profiles = await query("profiles", "*", "created_at", false);
-        latestStudentsCache = profiles.filter(s => s.role === "student");
+const [profiles, payments] = await Promise.all([
+          query("profiles", "*", "created_at", false),
+          query("payments", "student_id,month_label,status")
+        ]);
+        latestFeesCache = payments;        latestStudentsCache = profiles.filter(s => s.role === "student");
         const lang = langCode();
         $("#pageContent").innerHTML = `<div class="panel"><div class="panel-head"><div><h3>${t("studentsTitle")} (${latestStudentsCache.length})</h3><p>${t("studentsSub")}</p></div><button class="btn btn-soft btn-sm" onclick="window.exportStudentsCSV()">⬇ ${lang === "hi" ? "CSV डाउनलोड" : "Export CSV"}</button></div><div class="toolbar"><input type="search" id="studentSearchInput" placeholder="${lang === "hi" ? "खोजें..." : "Search name, email, phone, seat..."}" value="${esc(studentSearchQuery)}" /><select id="studentStatusSelect"><option value="all" ${studentStatusFilter === "all" ? "selected" : ""}>All Status</option><option value="active" ${studentStatusFilter === "active" ? "selected" : ""}>Active</option><option value="left" ${studentStatusFilter === "left" ? "selected" : ""}>Inactive / Left</option></select><select id="studentShiftSelect"><option value="all">All Shifts</option><option value="morning" ${studentShiftFilter === "morning" ? "selected" : ""}>${t("morningShift")}</option><option value="evening" ${studentShiftFilter === "evening" ? "selected" : ""}>${t("eveningShift")}</option><option value="full_day" ${studentShiftFilter === "full_day" ? "selected" : ""}>${t("fullDay")}</option></select><span id="studentFilterSummary" style="font-size:11px;color:#778194;margin-left:auto"></span></div><div class="table-wrap"><table><thead><tr><th>${t("thName")}</th><th>${t("thEmail")}</th><th>${t("thPhone")}</th><th>${t("thShift")}</th><th>${t("thSeat")}</th><th>${t("thJoined")}</th><th>${t("thAction")}</th></tr></thead><tbody id="studentsTableBody"></tbody></table></div></div>`;
         $("#studentSearchInput").oninput = e => { studentSearchQuery = e.target.value; renderStudentRows(); };
@@ -780,8 +783,9 @@ const activeStudents = students.filter(s => s.role === "student" && (s.status ||
           const isLeft = (s.status || "active") === "left";
           const joinStr = s.joining_date || (s.created_at || "").slice(0, 10);
           const daysSince = joinStr ? Math.floor((nowMs - new Date(joinStr + "T00:00:00").getTime()) / 86400000) : 0;
-          const isFeeDue = !isLeft && daysSince >= 30;
-          const cleanPhone = String(s.phone || "").replace(/\D/g, "");
+const curMonth = new Date().toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+const hasPaidThisMonth = latestFeesCache.some(p => p.student_id === s.id && p.status === "paid" && p.month_label === curMonth);
+const isFeeDue = !isLeft && daysSince >= 30 && !hasPaidThisMonth;          const cleanPhone = String(s.phone || "").replace(/\D/g, "");
           const waPhone = cleanPhone.length === 10 ? "91" + cleanPhone : cleanPhone;
           const msg = lang === "hi"
             ? `नमस्ते ${s.full_name}, साधना लाइब्रेरी में आपकी फीस जमा करने का समय हो गया है। कृपया जल्द जमा करें।`
