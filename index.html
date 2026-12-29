@@ -769,28 +769,26 @@ const [profiles, payments] = await Promise.all([
         $("#studentShiftSelect").onchange = e => { studentShiftFilter = e.target.value; renderStudentRows(); };
         renderStudentRows();
       }
-      function renderStudentRows() {
-        const lang = langCode(), q = studentSearchQuery.trim().toLowerCase();
-        filteredStudentsCache = latestStudentsCache.filter(s =>
-          (studentStatusFilter === "all" || (s.status || "active") === studentStatusFilter) &&
-          (studentShiftFilter === "all" || s.shift === studentShiftFilter) &&
-          (!q || `${s.full_name} ${s.email} ${s.phone} ${s.seat_no}`.toLowerCase().includes(q))
-        );
-        $("#studentFilterSummary").textContent = `${filteredStudentsCache.length} / ${latestStudentsCache.length}`;
-        const nowMs = Date.now();
-        $("#studentsTableBody").innerHTML = filteredStudentsCache.map(s => {
-          const safeJson = JSON.stringify(s).replace(/'/g, "&#39;");
-          const isLeft = (s.status || "active") === "left";
-          const joinStr = s.joining_date || (s.created_at || "").slice(0, 10);
-          const daysSince = joinStr ? Math.floor((nowMs - new Date(joinStr + "T00:00:00").getTime()) / 86400000) : 0;
-const curMonth = new Date().toLocaleDateString("en-IN", { month: "long", year: "numeric" });
-const hasPaidThisMonth = latestFeesCache.some(p => p.student_id === s.id && p.status === "paid" && p.month_label === curMonth);
-const isFeeDue = !isLeft && daysSince >= 30 && !hasPaidThisMonth;          const cleanPhone = String(s.phone || "").replace(/\D/g, "");
-          
-        
-          return `<tr><td><b>${esc(s.full_name)}</b>${isLeft ? ` <span class="status bad">Left</span>` : ""}${isFeeDue ? ` <span class="status warn">Fee Due (${daysSince}d)</span>` : ""}</td><td>${esc(s.email)}</td><td>${esc(s.phone || "—")}</td><td>${esc(s.shift)}</td><td>${s.seat_no ? "#" + s.seat_no : "—"}</td><td>${dateLabel(joinStr)}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn btn-soft btn-sm" onclick='window.openEditStudent(${safeJson})'>${t("btnEdit")}</button><button class="btn btn-soft btn-sm" onclick='window.openIDCardModal(${safeJson})'>🪪 ID</button></div></td></tr>`;
-      }  
-
+   function renderStudentRows() {
+  const lang = langCode(), q = studentSearchQuery.trim().toLowerCase();
+  filteredStudentsCache = latestStudentsCache.filter(s =>
+    (studentStatusFilter === "all" || (s.status || "active") === studentStatusFilter) &&
+    (studentShiftFilter === "all" || s.shift === studentShiftFilter) &&
+    (!q || `${s.full_name} ${s.email} ${s.phone} ${s.seat_no}`.toLowerCase().includes(q))
+  );
+  $("#studentFilterSummary").textContent = `${filteredStudentsCache.length} / ${latestStudentsCache.length}`;
+  const nowMs = Date.now();
+  $("#studentsTableBody").innerHTML = filteredStudentsCache.map(s => {
+    const safeJson = JSON.stringify(s).replace(/'/g, "&#39;");
+    const isLeft = (s.status || "active") === "left";
+    const joinStr = s.joining_date || (s.created_at || "").slice(0, 10);
+    const daysSince = joinStr ? Math.floor((nowMs - new Date(joinStr + "T00:00:00").getTime()) / 86400000) : 0;
+    const curMonth = new Date().toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+    const hasPaidThisMonth = latestFeesCache.some(p => p.student_id === s.id && p.status === "paid" && p.month_label === curMonth);
+    const isFeeDue = !isLeft && daysSince >= 30 && !hasPaidThisMonth;
+    return `<tr><td><b>${esc(s.full_name)}</b>${isLeft ? ` <span class="status bad">Left</span>` : ""}${isFeeDue ? ` <span class="status warn">Fee Due (${daysSince}d)</span>` : ""}</td><td>${esc(s.email)}</td><td>${esc(s.phone || "—")}</td><td>${esc(s.shift)}</td><td>${s.seat_no ? "#" + s.seat_no : "—"}</td><td>${dateLabel(joinStr)}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn btn-soft btn-sm" onclick='window.openEditStudent(${safeJson})'>${t("btnEdit")}</button><button class="btn btn-soft btn-sm" onclick='window.openIDCardModal(${safeJson})'>🪪 ID</button></div></td></tr>`;
+  }).join("") || '<tr><td colspan="7" class="empty">No matching students.</td></tr>';
+}
       async function renderSeats() {
         const [seats, profiles] = await Promise.all([
           query("seats", "*", "seat_no", true),
@@ -817,8 +815,8 @@ const isFeeDue = !isLeft && daysSince >= 30 && !hasPaidThisMonth;          const
             else if (hasEve) { cls = "shift-evening"; label = esc(owners[0].full_name.split(" ")[0]) + " (E)"; }
           }
           const seatData = { ...seat, status: owners.length ? "occupied" : "available", student_id: owners[0]?.id || null };
-          return `<button class="seat ${cls}" onclick='window.openSeatModal(${JSON.stringify(seatData).replace(/'/g, "&#39;")})'><b>#${seat.seat_no}</b><span>${label}</span></button>`;
-        }).join("")}</div></div>`;
+          return `<div class="seat ${cls}" onclick='window.openSeatModal(${JSON.stringify(seatData).replace(/'/g, "&#39;")})'><b>#${seat.seat_no}</b><span>${label}</span></div>`;
+      }).join("")}</div></div>`;
       }
       // Auto-create Pending Fee records when 30+ days passed since joining_date
       async function autoGenerateDueFees() {
