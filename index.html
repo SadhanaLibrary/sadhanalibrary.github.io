@@ -295,6 +295,8 @@
           <button class="btn btn-primary btn-wide" id="authSubmit" type="submit">Sign in <span>→</span></button>
         </form>
         <div class="auth-switch"><span id="switchText">New to Sadhana?</span> <button id="switchAuth">Create account</button></div>
+        <div class="auth-switch" style="margin-top:8px"><button type="button" id="forgotBtn" style="font-weight:600;color:#778194">Forgot password?</button></div>
+
         <p class="auth-help">New registrations create student accounts. Admin access is assigned securely by the library owner.</p>
       </div>
     </div>
@@ -503,6 +505,13 @@ let latestStudentsCache = [], filteredStudentsCache = [], studentSearchQuery = "
           else show("#publicView");
         });
         client.auth.onAuthStateChange((_event, session) => {
+                   if (_event === "PASSWORD_RECOVERY") {
+            const np = prompt("Apna naya password dalein (kam se kam 6 characters):");
+            if (np && np.length >= 6) {
+              client.auth.updateUser({ password: np }).then(({ error }) => toast(error ? error.message : "Password successfully updated!"));
+            }
+          }
+
           if (session?.user) loadWorkspace(session.user);
           else { currentUser = null; profile = null; show("#publicView"); }
         });
@@ -538,6 +547,13 @@ let latestStudentsCache = [], filteredStudentsCache = [], studentSearchQuery = "
       $("#openLogin").onclick = $("#heroLogin").onclick = $("#footerLogin").onclick = openAuth;
       $("#backHome").onclick = () => show("#publicView");
       $("#switchAuth").onclick = () => setAuthMode(authMode === "login" ? "signup" : "login");
+      $("#forgotBtn").onclick = async () => {
+        const email = $("#email").value.trim();
+        if (!email) { toast("Pehle upar apna email address likhein."); $("#email").focus(); return; }
+        const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
+        if (error) toast(error.message);
+        else toast("Password reset link aapke email par bhej diya gaya hai.");
+      };
 
       $("#authForm").addEventListener("submit", async e => {
         e.preventDefault();
