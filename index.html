@@ -434,7 +434,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable_NGzIWt51AHSmGjW5LsKzUg_as4xVz2G";
 
       let client = null, currentUser = null, profile = null, authMode = "login", activePage = "overview";
       let latestFeesCache = [], filteredFeesCache = [], feeSearchQuery = "", feeStatusFilter = "all";
-      let latestStudentsCache = [], filteredStudentsCache = [], studentSearchQuery = "", studentShiftFilter = "all";
+let latestStudentsCache = [], filteredStudentsCache = [], studentSearchQuery = "", studentShiftFilter = "all", studentStatusFilter = "active";
       let todayAttendanceCache = [], attendanceSelectedDate = new Date().toISOString().slice(0, 10);
 
       const today = new Date();
@@ -681,7 +681,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable_NGzIWt51AHSmGjW5LsKzUg_as4xVz2G";
           query("notices", "*", "created_at", false),
           query("attendance", "student_id,check_date,status,checked_in_at")
         ]);
-        const activeStudents = students.filter(s => s.role === "student");
+const activeStudents = students.filter(s => s.role === "student" && (s.status || "active") === "active");
         const occupied = seats.filter(s => s.status === "occupied").length;
         const paid = fees.filter(f => f.status === "paid").reduce((a, b) => a + Number(b.amount || 0), 0);
         const pendingCount = fees.filter(f => f.status !== "paid").length;
@@ -704,7 +704,8 @@ window.SUPABASE_ANON_KEY = "sb_publishable_NGzIWt51AHSmGjW5LsKzUg_as4xVz2G";
                 ${!isAdmin() ? `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-soft btn-sm" onclick="window.openShiftRequestModal()">⇄ ${langCode() === "hi" ? "शिफ्ट बदलें" : "Request Shift"}</button><button class="btn btn-soft btn-sm" onclick="window.openEditProfileModal()">✎ ${langCode() === "hi" ? "प्रोफ़ाइल एडिट" : "Edit Profile"}</button></div>` : ""}
               </div>
               ${isAdmin() ? `<div class="table-wrap"><table><thead><tr><th>${t("thName")}</th><th>${t("thShift")}</th><th>${t("thSeat")}</th></tr></thead><tbody>${activeStudents.slice(0, 5).map(s => `<tr><td><b>${esc(s.full_name)}</b><br><small>${esc(s.email)}</small></td><td>${esc(s.shift)}</td><td>${s.seat_no ? "#" + s.seat_no : "—"}</td></tr>`).join("") || '<tr><td colspan="3" class="empty">No students yet.</td></tr>'}</tbody></table></div>`
-              : `<div class="student-card"><div class="avatar">${esc((profile.full_name || "S")[0].toUpperCase())}</div><div><b>${esc(profile.full_name)}</b><small>${esc(profile.email)}${profile.phone ? " • " + esc(profile.phone) : ""}</small><small>${t("thShift")}: ${esc(profile.shift)} • ${t("thSeat")}: ${profile.seat_no ? "#" + profile.seat_no : "Unassigned"}</small></div></div>`}
+              : `<div class="student-card"><div class="avatar">${esc((profile.full_name || "S")[0].toUpperCase())}</div><div><b>${esc(profile.full_name)}</b><small>${esc(profile.email)}${profile.phone ? " • " + esc(profile.phone) : ""}</small><small>${t("thShift")}: ${esc(profile.shift)}${profile.shift_timing ? " (" + esc(profile.shift_timing) + ")" : ""}
+ • ${t("thSeat")}: ${profile.seat_no ? "#" + profile.seat_no : "Unassigned"}</small></div></div>`}
             </div>
             <div class="panel">
               <div class="panel-head"><div><h3>${t("latestNotices")}</h3><p>${t("updatesFromLib")}</p></div></div>
