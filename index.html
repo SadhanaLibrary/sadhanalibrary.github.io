@@ -314,6 +314,10 @@
           <label id="nameWrap" class="hidden">Full name<input id="fullName" type="text" placeholder="Your full name"></label>
           <button class="btn btn-primary btn-wide" id="authSubmit" type="submit">Sign in <span>→</span></button>
         </form>
+        <div style="text-align:right;margin:-6px 0 8px">
+  <button type="button" id="forgotPwBtn" style="border:0;background:none;color:#557b2b;font-size:11px;font-weight:700">Forgot password?</button>
+</div>
+
         <div class="auth-switch"><span id="switchText">New to Sadhana?</span> <button id="switchAuth">Create account</button></div>
         <p class="auth-help">New registrations create student accounts. Admin access is assigned securely by the library owner.</p>
       </div>
@@ -560,6 +564,14 @@ let latestStudentsCache = [], filteredStudentsCache = [], studentSearchQuery = "
       $("#openLogin").onclick = $("#heroLogin").onclick = $("#footerLogin").onclick = openAuth;
       $("#backHome").onclick = () => show("#publicView");
       $("#switchAuth").onclick = () => setAuthMode(authMode === "login" ? "signup" : "login");
+$("#forgotPwBtn").onclick = async () => {
+  const email = $("#email").value.trim();
+  if (!email) { toast("Pehle Email address wale box mein apna email likhein."); $("#email").focus(); return; }
+  const { error } = await client.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin + "/"
+  });
+  toast(error ? error.message : "Password reset link aapke email par bhej diya gaya hai.");
+};
 
       $("#authForm").addEventListener("submit", async e => {
         e.preventDefault();
