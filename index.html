@@ -1064,6 +1064,48 @@ const activeStudents = students.filter(s => s.role === "student" && (s.status ||
         updateHeaderDate();
         if (profile) renderPage(activePage);
       });
+      // Missing Modal Functions (ID Card, Ctrl+K Search, Expense Tracker)
+      window.openIDCardModal = s => {
+        closeModal();
+        const wrap = document.createElement("div");
+        wrap.className = "modal-backdrop receipt-backdrop";
+        const joinStr = s.joining_date || (s.created_at || "").slice(0, 10);
+        wrap.innerHTML = `<div class="modal receipt-modal"><div id="printableReceipt" class="id-card-box"><div class="id-card-head"><b>SADHANA LIBRARY</b><div style="font-size:9px;color:#cfd6e0;letter-spacing:1.2px">STUDENT ID CARD</div></div><div class="avatar" style="width:52px;height:52px;font-size:20px;margin:0 auto 8px">${esc((s.full_name || "S")[0].toUpperCase())}</div><h3 style="margin:4px 0;color:#172235">${esc(s.full_name)}</h3><div class="id-card-meta"><div><b>Seat:</b> ${s.seat_no ? "#" + s.seat_no : "Unassigned"}</div><div><b>Shift:</b> ${esc(s.shift)}</div><div><b>Phone:</b> ${esc(s.phone || "—")}</div><div><b>Joined:</b> ${dateLabel(joinStr)}</div></div><small style="color:#778194;font-size:9px">Gujaini, Kanpur · 7652026852</small></div><div class="modal-actions no-print"><button class="btn btn-soft" id="cId">Close</button><button class="btn btn-primary" onclick="window.print()">🖨 Print ID</button></div></div>`;
+        document.body.appendChild(wrap);
+        wrap.querySelector("#cId").onclick = closeModal;
+      };
+
+      window.openGlobalSearch = () => {
+        if (!isAdmin()) return;
+        document.querySelector(".cmdk-backdrop")?.remove();
+        const wrap = document.createElement("div");
+        wrap.className = "cmdk-backdrop";
+        wrap.innerHTML = `<div class="cmdk-box"><input id="cmdkIn" type="search" placeholder="Search students, seats, or pages..." autofocus/><div class="cmdk-list" id="cmdkList"></div></div>`;
+        document.body.appendChild(wrap);
+        wrap.onclick = e => { if (e.target === wrap) wrap.remove(); };
+        const inp = wrap.querySelector("#cmdkIn"), list = wrap.querySelector("#cmdkList");
+        const render = q => {
+          const ql = q.trim().toLowerCase();
+          const pages = [["overview", "Overview"], ["students", "Students"], ["seats", "Seat Management"], ["fees", "Fee Records"], ["attendance", "Attendance"], ["notices", "Notices"]]
+            .filter(([, l]) => !ql || l.toLowerCase().includes(ql))
+            .map(([k, l]) => `<button class="cmdk-item" data-go="${k}"><span>📄 ${l}</span><small>Page</small></button>`);
+          const studs = latestStudentsCache
+            .filter(s => !ql || `${s.full_name} ${s.phone} ${s.seat_no}`.toLowerCase().includes(ql)).slice(0, 6)
+            .map(s => `<button class="cmdk-item" data-go="students"><span>👤 ${esc(s.full_name)}</span><small>${s.seat_no ? "#" + s.seat_no : "—"}</small></button>`);
+          list.innerHTML = [...pages, ...studs].join("") || `<div class="empty">No results found.</div>`;
+          list.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { wrap.remove(); renderPage(b.dataset.go); });
+        };
+        inp.oninput = e => render(e.target.value);
+        render("");
+      };
+      document.addEventListener("keydown", e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && isAdmin()) { e.preventDefault(); window.openGlobalSearch(); }
+        if (e.key === "Escape") document.querySelector(".cmdk-backdrop")?.remove();
+      });
+
+      window.openExpenseTrackerModal = () => {
+        toast("Expense Tracker coming soon!");
+      };
       initTheme();
       init();
     })();
