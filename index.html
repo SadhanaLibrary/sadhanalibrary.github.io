@@ -638,6 +638,14 @@
 
       const openAuth = () => { setAuthMode("login"); show("#authView"); };
       $("#openLogin").onclick = $("#heroLogin").onclick = $("#footerLogin").onclick = openAuth;
+      document.addEventListener("click", (e) => {
+  if (e.target.closest("#openLogin, #heroLogin, #footerLogin")) {
+    e.preventDefault();
+    setAuthMode("login");
+    show("#authView");
+  }
+});
+
       $("#backHome").onclick = () => show("#publicView");
       $("#switchAuth").onclick = () => setAuthMode(authMode === "login" ? "signup" : "login");
       $("#forgotBtn").onclick = async () => {
