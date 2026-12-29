@@ -639,13 +639,11 @@
       const openAuth = () => { setAuthMode("login"); show("#authView"); };
       $("#openLogin").onclick = $("#heroLogin").onclick = $("#footerLogin").onclick = openAuth;
       document.addEventListener("click", (e) => {
-  if (e.target.closest("#openLogin, #heroLogin, #footerLogin")) {
-    e.preventDefault();
-    setAuthMode("login");
-    show("#authView");
-  }
-});
-
+        if (e.target.closest("#openLogin, #heroLogin, #footerLogin")) {
+          e.preventDefault();
+          openAuth();
+        }
+      });
       $("#backHome").onclick = () => show("#publicView");
       $("#switchAuth").onclick = () => setAuthMode(authMode === "login" ? "signup" : "login");
       $("#forgotBtn").onclick = async () => {
@@ -1176,5 +1174,4 @@
               </div>
               <div class="chart-box"><canvas id="profitChartCanvas"></canvas></div>
             </div>
-            <div class="panel">
-              <div class="panel-head"><div><h3>${lang === "hi" ? "+ नया खर्च जोड़ें" : "+ Add New Expense"}</h3><p>${lang === "hi" ? "बिजली, किराया, वाई-फाई, स्टाफ़ सैलरी" : "
+            <
