@@ -667,6 +667,9 @@ let latestStudentsCache = [], filteredStudentsCache = [], studentSearchQuery = "
       }
 
       function buildMyAttendanceCard(attendanceRows) {
+        if ((profile.status || "active") === "left") {
+          return `<div class="panel"><b style="color:#bb625d">Account Inactive</b><p style="font-size:11px;color:#778194;margin:6px 0 0">Aapki membership inactive/left mark hai. Check-in ke liye library admin se sampark karein.</p></div>`;
+        }
         const lang = langCode(), todayStr = new Date().toISOString().slice(0, 10), month = todayStr.slice(0, 7);
         const todayRec = attendanceRows.find(r => r.student_id === currentUser.id && r.check_date === todayStr);
         const mine = attendanceRows.filter(r => r.student_id === currentUser.id && String(r.check_date || "").startsWith(month));
@@ -707,6 +710,13 @@ const activeStudents = students.filter(s => s.role === "student" && (s.status ||
             <div><h2>${isAdmin() ? t("welcomeAdmin") : t("welcomeStudent") + " " + esc(profile.full_name || "student") + "."}</h2><p>${isAdmin() ? t("welcomeAdminSub") : t("welcomeStudentSub")}</p></div>
             ${isAdmin() ? `<button class="btn btn-primary btn-sm" onclick="window.openModal('notice')">${t("postNotice")}</button>` : ""}
           </div>
+          ${!isAdmin() && (() => {
+            const joinStr = profile.joining_date || (profile.created_at || "").slice(0, 10);
+            const daysSince = joinStr ? Math.floor((Date.now() - new Date(joinStr + "T00:00:00").getTime()) / 86400000) : 0;
+            if (daysSince < 30 && !fees.some(f => f.student_id === currentUser.id && f.status !== "paid")) return "";
+            const lang = langCode();
+            return `<div class="panel" style="border:1px solid #f0c089;background:#fff8ee;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><b style="color:#9a621c">⚠ ${lang === "hi" ? "फीस रिमाइंडर" : "Fee Reminder"}</b><p style="margin:4px 0 0;font-size:11px;color:#7a5a2b">${lang === "hi" ? "आपकी मासिक फीस जमा करने का समय हो गया है। कृपया लाइब्रेरी काउंटर पर संपर्क करें।" : `Your monthly fee is due (Joined: ${dateLabel(joinStr)}). Please clear your payment soon.`}</p></div><a class="btn btn-primary btn-sm" style="text-decoration:none" href="https://wa.me/917652026852?text=${encodeURIComponent(`Hello, I am ${profile.full_name} (Seat #${profile.seat_no || "—"}). I want to pay my Sadhana Library fee.`)}" target="_blank">💬 Contact Admin</a></div>`;
+          })()}
           <div class="metric-grid">
             ${metric(t("totalStudents"), isAdmin() ? activeStudents.length : "—", isAdmin() ? t("registeredAccounts") : t("yourAccount"), "♙")}
             ${metric(t("occupiedSeats"), `${occupied}/${seats.length}`, `${seats.length - occupied} ${t("availableReserved")}`, "▦")}
@@ -748,17 +758,35 @@ const activeStudents = students.filter(s => s.role === "student" && (s.status ||
         $("#studentShiftSelect").onchange = e => { studentShiftFilter = e.target.value; renderStudentRows(); };
         renderStudentRows();
       }
-      function renderStudentRows() {
-        const q = studentSearchQuery.trim().toLowerCase();
+   function renderStudentRows() {
+        const lang = langCode(), q = studentSearchQuery.trim().toLowerCase();
         filteredStudentsCache = latestStudentsCache.filter(s =>
           (studentStatusFilter === "all" || (s.status || "active") === studentStatusFilter) &&
           (studentShiftFilter === "all" || s.shift === studentShiftFilter) &&
           (!q || `${s.full_name} ${s.email} ${s.phone} ${s.seat_no} ${s.shift_timing || ""}`.toLowerCase().includes(q))
         );
         $("#studentFilterSummary").textContent = `${filteredStudentsCache.length} / ${latestStudentsCache.length}`;
+        const nowMs = Date.now();
         $("#studentsTableBody").innerHTML = filteredStudentsCache.map(s => {
           const isLeft = (s.status || "active") === "left";
-          return `<tr><td><b>${esc(s.full_name)}</b>${isLeft ? ` <span class="status bad">Left</span>` : ""}</td><td>${esc(s.email)}</td><td>${esc(s.phone || "—")}</td><td>${esc(s.shift)}${s.shift_timing ? `<br><small style="color:#778194">${esc(s.shift_timing)}</small>` : ""}</td><td>${s.seat_no ? "#" + s.seat_no : "—"}</td><td>${dateLabel(s.created_at)}</td><td><button class="btn btn-soft btn-sm" onclick='window.openEditStudent(${JSON.stringify(s).replace(/'/g, "&#39;")})'>${t("btnEdit")}</button></td></tr>`;
+          const joinStr = s.joining_date || (s.created_at || "").slice(0, 10);
+          const daysSince = joinStr ? Math.floor((nowMs - new Date(joinStr + "T00:00:00").getTime()) / 86400000) : 0;
+          const isFeeDue = !isLeft && daysSince >= 30;
+          const cleanPhone = String(s.phone || "").replace(/\D/g, "");
+          const waPhone = cleanPhone.length === 10 ? "91" + cleanPhone : cleanPhone;
+          const msg = lang === "hi"
+            ? `नमस्ते ${s.full_name}, साधना लाइब्रेरी में आपकी फीस जमा करने का समय हो गया है। कृपया जल्द जमा करें।`
+            : `Hello ${s.full_name}, your Sadhana Library monthly fee is due (Joined: ${dateLabel(joinStr)}). Please pay at your earliest convenience.`;
+          const mailBtn = s.email
+            ? `<a class="btn btn-soft btn-sm" style="text-decoration:none;padding:4px 7px;font-size:9px" href="mailto:${encodeURIComponent(s.email)}?subject=${encodeURIComponent('Sadhana Library - Fee Reminder')}&body=${encodeURIComponent(msg)}">📧 Mail</a>`
+            : "";
+          const phoneBtns = cleanPhone
+            ? `<a class="btn btn-soft btn-sm" style="text-decoration:none;padding:4px 7px;font-size:9px" href="https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}" target="_blank">💬 WA</a><a class="btn btn-soft btn-sm" style="text-decoration:none;padding:4px 7px;font-size:9px" href="sms:${cleanPhone}?body=${encodeURIComponent(msg)}">✉ SMS</a>`
+            : "";
+          const remBtns = isFeeDue && (mailBtn || phoneBtns)
+            ? `<div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap">${phoneBtns}${mailBtn}</div>`
+            : "";
+          return `<tr><td><b>${esc(s.full_name)}</b>${isLeft ? ` <span class="status bad">Left</span>` : ""}${isFeeDue ? ` <span class="status warn">Fee Due (${daysSince}d)</span>` : ""}${remBtns}</td><td>${esc(s.email)}</td><td>${esc(s.phone || "—")}</td><td>${esc(s.shift)}${s.shift_timing ? `<br><small style="color:#778194">${esc(s.shift_timing)}</small>` : ""}</td><td>${s.seat_no ? "#" + s.seat_no : "—"}</td><td>${dateLabel(joinStr)}</td><td><button class="btn btn-soft btn-sm" onclick='window.openEditStudent(${JSON.stringify(s).replace(/'/g, "&#39;")})'>${t("btnEdit")}</button></td></tr>`;
         }).join("") || '<tr><td colspan="7" class="empty">No matching students.</td></tr>';
       }
 
