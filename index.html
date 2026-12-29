@@ -691,11 +691,14 @@ $("#forgotPwBtn").onclick = async () => {
         let present = 0, absent = 0;
         mine.forEach(r => { if (r.status === "present") present++; else if (r.status === "absent") absent++; });
         const total = present + absent, pct = total ? Math.round((present / total) * 100) : null, aPct = total ? Math.round((absent / total) * 100) : 0;
-        const actionHtml = todayRec?.status === "present"
-          ? `<span class="status">✓ ${lang === "hi" ? "आज उपस्थित" : "Present Today"}</span>`
-          : todayRec?.status === "absent"
-            ? `<span class="status bad">${lang === "hi" ? "आज अनुपस्थित" : "Marked Absent"}</span>`
-            : `<button class="btn btn-primary btn-sm" onclick="window.openStudentQRScanner()">📷 ${lang === "hi" ? "QR स्कैन कर हाजिरी लगाएं" : "Scan QR to Check In"}</button>`;
+        const isLeft = (profile?.status || "active") === "left";
+const actionHtml = isLeft
+  ? `<span class="status bad">⛔ ${lang === "hi" ? "अकाउंट निष्क्रिय (Left)" : "Account Inactive / Left"}</span>`
+  : todayRec?.status === "present"
+    ? `<span class="status">✓ ${lang === "hi" ? "आज उपस्थित" : "Present Today"}</span>`
+    : todayRec?.status === "absent"
+      ? `<span class="status bad">${lang === "hi" ? "आज अनुपस्थित" : "Marked Absent"}</span>`
+      : `<button class="btn btn-primary btn-sm" onclick="window.openStudentQRScanner()">📷 ${lang === "hi" ? "QR स्कैन कर हाजिरी लगाएं" : "Scan QR to Check In"}</button>`;
         return `<div class="panel"><div class="panel-head"><div><h3>${lang === "hi" ? "मेरी मासिक उपस्थिति" : "My Monthly Attendance"}</h3><p>${month}</p></div><div style="display:flex;gap:8px;align-items:center">${actionHtml}<span class="status ${pct === null ? "warn" : pct >= 75 ? "" : pct >= 50 ? "warn" : "bad"}">${pct === null ? "—" : pct + "%"}</span></div></div><div class="attendance-summary-stats"><div class="att-stat att-present"><small>${t("present").toUpperCase()}</small><strong>${present}</strong><span>days</span></div><div class="att-stat att-absent"><small>${t("absent").toUpperCase()}</small><strong>${absent}</strong><span>days</span></div><div class="att-stat"><small>MARKED</small><strong>${total}</strong><span>days</span></div></div><div class="att-bar-track"><div class="att-bar-present" style="width:${pct || 0}%"></div><div class="att-bar-absent" style="width:${aPct}%"></div></div></div>`;
       }
 
