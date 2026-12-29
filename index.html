@@ -1128,10 +1128,10 @@ const students = (await query("profiles", "id,role,status")).filter(s => s.role 
               p_lat = pos.coords.latitude; p_lng = pos.coords.longitude;
             } catch (_e) { return toast("Location permission required."); }
           }
-          const { data, error } = await client.rpc("mark_self_attendance", { p_token: tok, p_lat, p_lng }
-                                                  if ((profile?.status || "active") === "left") {
-            return toast("Aapka account Inactive / Left hai. Library se sampark karein.");
-          });
+         if ((profile?.status || "active") === "left") {
+  return toast("Aapka account Inactive / Left hai. Library se sampark karein.");
+}
+const { data, error } = await client.rpc("mark_self_attendance", { p_token: tok, p_lat, p_lng });
           if (error || !data?.ok) return toast(error?.message || data?.error || "Invalid QR code.");
           closeModal(); toast("Checked in! ✓"); renderOverview();
         };
