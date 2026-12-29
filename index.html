@@ -756,15 +756,49 @@ const activeStudents = students.filter(s => s.role === "student" && (s.status ||
           ` : `${buildMyAttendanceCard(attendance)}${buildMyFeeHistoryCard(fees)}`}`;
       }
 
-      async function renderStudents() {
+            async function renderStudents() {
         const profiles = await query("profiles", "*", "created_at", false);
         latestStudentsCache = profiles.filter(s => s.role === "student");
         const lang = langCode();
-        $("#pageContent").innerHTML = `<div class="panel"><div class="panel-head"><div><h3>${t("studentsTitle")} (${latestStudentsCache.length})</h3><p>${t("studentsSub")}</p></div><button class="btn btn-soft btn-sm" onclick="window.exportStudentsCSV()">⬇ ${lang === "hi" ? "CSV डाउनलोड" : "Export CSV"}</button></div><div class="toolbar"><input type="search" id="studentSearchInput" placeholder="${lang === "hi" ? "खोजें..." : "Search name, email, phone, seat..."}" value="${esc(studentSearchQuery)}" /><select id="studentShiftSelect"><option value="all">All Shifts</option><option value="morning" ${studentShiftFilter === "morning" ? "selected" : ""}>${t("morningShift")}</option><option value="evening" ${studentShiftFilter === "evening" ? "selected" : ""}>${t("eveningShift")}</option><option value="full_day" ${studentShiftFilter === "full_day" ? "selected" : ""}>${t("fullDay")}</option></select><span id="studentFilterSummary" style="font-size:11px;color:#778194;margin-left:auto"></span></div><div class="table-wrap"><table><thead><tr><th>${t("thName")}</th><th>${t("thEmail")}</th><th>${t("thPhone")}</th><th>${t("thShift")}</th><th>${t("thSeat")}</th><th>${t("thJoined")}</th><th>${t("thAction")}</th></tr></thead><tbody id="studentsTableBody"></tbody></table></div></div>`;
+        $("#pageContent").innerHTML = `<div class="panel"><div class="panel-head"><div><h3>${t("studentsTitle")} (${latestStudentsCache.length})</h3><p>${t("studentsSub")}</p></div><button class="btn btn-soft btn-sm" onclick="window.exportStudentsCSV()">⬇ ${lang === "hi" ? "CSV डाउनलोड" : "Export CSV"}</button></div><div class="toolbar"><input type="search" id="studentSearchInput" placeholder="${lang === "hi" ? "खोजें..." : "Search name, email, phone, seat..."}" value="${esc(studentSearchQuery)}" /><select id="studentStatusSelect"><option value="all" ${studentStatusFilter === "all" ? "selected" : ""}>All Status</option><option value="active" ${studentStatusFilter === "active" ? "selected" : ""}>Active</option><option value="left" ${studentStatusFilter === "left" ? "selected" : ""}>Inactive / Left</option></select><select id="studentShiftSelect"><option value="all">All Shifts</option><option value="morning" ${studentShiftFilter === "morning" ? "selected" : ""}>${t("morningShift")}</option><option value="evening" ${studentShiftFilter === "evening" ? "selected" : ""}>${t("eveningShift")}</option><option value="full_day" ${studentShiftFilter === "full_day" ? "selected" : ""}>${t("fullDay")}</option></select><span id="studentFilterSummary" style="font-size:11px;color:#778194;margin-left:auto"></span></div><div class="table-wrap"><table><thead><tr><th>${t("thName")}</th><th>${t("thEmail")}</th><th>${t("thPhone")}</th><th>${t("thShift")}</th><th>${t("thSeat")}</th><th>${t("thJoined")}</th><th>${t("thAction")}</th></tr></thead><tbody id="studentsTableBody"></tbody></table></div></div>`;
         $("#studentSearchInput").oninput = e => { studentSearchQuery = e.target.value; renderStudentRows(); };
+        $("#studentStatusSelect").onchange = e => { studentStatusFilter = e.target.value; renderStudentRows(); };
         $("#studentShiftSelect").onchange = e => { studentShiftFilter = e.target.value; renderStudentRows(); };
         renderStudentRows();
       }
+      function renderStudentRows() {
+        const lang = langCode(), q = studentSearchQuery.trim().toLowerCase();
+        filteredStudentsCache = latestStudentsCache.filter(s =>
+          (studentStatusFilter === "all" || (s.status || "active") === studentStatusFilter) &&
+          (studentShiftFilter === "all" || s.shift === studentShiftFilter) &&
+          (!q || `${s.full_name} ${s.email} ${s.phone} ${s.seat_no}`.toLowerCase().includes(q))
+        );
+        $("#studentFilterSummary").textContent = `${filteredStudentsCache.length} / ${latestStudentsCache.length}`;
+        const nowMs = Date.now();
+        $("#studentsTableBody").innerHTML = filteredStudentsCache.map(s => {
+          const safeJson = JSON.stringify(s).replace(/'/g, "&#39;");
+          const isLeft = (s.status || "active") === "left";
+          const joinStr = s.joining_date || (s.created_at || "").slice(0, 10);
+          const daysSince = joinStr ? Math.floor((nowMs - new Date(joinStr + "T00:00:00").getTime()) / 86400000) : 0;
+          const isFeeDue = !isLeft && daysSince >= 30;
+          const cleanPhone = String(s.phone || "").replace(/\D/g, "");
+          const waPhone = cleanPhone.length === 10 ? "91" + cleanPhone : cleanPhone;
+          const msg = lang === "hi"
+            ? `नमस्ते ${s.full_name}, साधना लाइब्रेरी में आपकी फीस जमा करने का समय हो गया है। कृपया जल्द जमा करें।`
+            : `Hello ${s.full_name}, your Sadhana Library monthly fee is due (Joined: ${dateLabel(joinStr)}). Please pay soon.`;
+          const mailBtn = s.email
+            ? `<a class="btn btn-soft btn-sm" style="text-decoration:none;padding:4px 7px;font-size:9px" href="mailto:${encodeURIComponent(s.email)}?subject=${encodeURIComponent('Sadhana Library - Fee Reminder')}&body=${encodeURIComponent(msg)}">📧 Mail</a>`
+            : "";
+          const phoneBtns = cleanPhone
+            ? `<a class="btn btn-soft btn-sm" style="text-decoration:none;padding:4px 7px;font-size:9px" href="https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}" target="_blank">💬 WA</a><a class="btn btn-soft btn-sm" style="text-decoration:none;padding:4px 7px;font-size:9px" href="sms:${cleanPhone}?body=${encodeURIComponent(msg)}">✉ SMS</a>`
+            : "";
+          const remBtns = (mailBtn || phoneBtns)
+            ? `<div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap">${phoneBtns}${mailBtn}</div>`
+            : "";
+          return `<tr><td><b>${esc(s.full_name)}</b>${isLeft ? ` <span class="status bad">Left</span>` : ""}${isFeeDue ? ` <span class="status warn">Fee Due (${daysSince}d)</span>` : ""}${remBtns}</td><td>${esc(s.email)}</td><td>${esc(s.phone || "—")}</td><td>${esc(s.shift)}</td><td>${s.seat_no ? "#" + s.seat_no : "—"}</td><td>${dateLabel(joinStr)}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn btn-soft btn-sm" onclick='window.openEditStudent(${safeJson})'>${t("btnEdit")}</button><button class="btn btn-soft btn-sm" onclick='window.openIDCardModal(${safeJson})'>🪪 ID</button></div></td></tr>`;
+        }).join("") || '<tr><td colspan="7" class="empty">No matching students.</td></tr>';
+      }
+
       function renderStudentRows() {
         const q = studentSearchQuery.trim().toLowerCase();
         filteredStudentsCache = latestStudentsCache.filter(s => (studentShiftFilter === "all" || s.shift === studentShiftFilter) && (!q || `${s.full_name} ${s.email} ${s.phone} ${s.seat_no}`.toLowerCase().includes(q)));
@@ -807,15 +841,14 @@ const activeStudents = students.filter(s => s.role === "student" && (s.status ||
       }
 
       async function renderFees() {
-        const [fees, profiles] = await Promise.all([query("payments", "*", "created_at", false), query("profiles", "id,full_name,phone,seat_no,role")]);
+        const [fees, profiles] = await Promise.all([query("payments", "*", "created_at", false), query("profiles", "id,full_name,email,phone,seat_no,role")]);
         const map = Object.fromEntries(profiles.map(p => [p.id, p]));
-        latestFeesCache = fees.map(f => ({ ...f, student_name: map[f.student_id]?.full_name || "Student", phone: map[f.student_id]?.phone || "", seat_no: map[f.student_id]?.seat_no || "" }));
-        const lang = langCode();
+latestFeesCache = fees.map(f => ({ ...f, student_name: map[f.student_id]?.full_name || "Student", email: map[f.student_id]?.email || "", phone: map[f.student_id]?.phone || "", seat_no: map[f.student_id]?.seat_no || "" }));        const lang = langCode();
         $("#pageContent").innerHTML = `<div class="panel"><div class="panel-head"><div><h3>${t("feeRecordsTitle")}</h3><p>${t("feeRecordsSub")}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-soft btn-sm" onclick="window.exportFeesCSV()">⬇ ${lang === "hi" ? "CSV डाउनलोड" : "Export CSV"}</button><button class="btn btn-primary btn-sm" onclick="window.openModal('fee')">${t("recordFee")}</button></div></div><div class="toolbar"><input type="search" id="feeSearchInput" placeholder="${lang === "hi" ? "खोजें..." : "Search name, phone, seat, month..."}" value="${esc(feeSearchQuery)}" /><select id="feeStatusSelect"><option value="all">All Statuses</option><option value="paid" ${feeStatusFilter === "paid" ? "selected" : ""}>${t("paid")}</option><option value="pending" ${feeStatusFilter === "pending" ? "selected" : ""}>${t("pending")}</option><option value="overdue" ${feeStatusFilter === "overdue" ? "selected" : ""}>${t("overdue")}</option></select><span id="feeFilterSummary" style="font-size:11px;color:#778194;margin-left:auto"></span></div><div class="table-wrap"><table><thead><tr><th>${t("thStudent")}</th><th>${t("thMonth")}</th><th>${t("thAmount")}</th><th>${t("thMode")}</th><th>${t("thStatus")}</th><th>${t("thDate")}</th><th>${t("thAction")}</th></tr></thead><tbody id="feesTableBody"></tbody></table></div></div>`;
         $("#feeSearchInput").oninput = e => { feeSearchQuery = e.target.value; renderFeeRows(); };
         $("#feeStatusSelect").onchange = e => { feeStatusFilter = e.target.value; renderFeeRows(); };
         renderFeeRows();
-      }
+      }       
       function renderFeeRows() {
         const lang = langCode(), q = feeSearchQuery.trim().toLowerCase();
         filteredFeesCache = latestFeesCache.filter(f => (feeStatusFilter === "all" || f.status === feeStatusFilter) && (!q || `${f.student_name} ${f.phone} ${f.seat_no} ${f.month_label}`.toLowerCase().includes(q)));
@@ -825,8 +858,15 @@ const activeStudents = students.filter(s => s.role === "student" && (s.status ||
           const isDue = f.status !== "paid";
           const cleanPhone = String(f.phone || "").replace(/\D/g, "");
           const waPhone = cleanPhone.length === 10 ? "91" + cleanPhone : cleanPhone;
-          const msg = lang === "hi" ? `नमस्ते ${f.student_name}, साधना लाइब्रेरी की ${f.month_label} की फीस ₹${f.amount} लंबित है।` : `Hello ${f.student_name}, your Sadhana Library fee of ₹${f.amount} for ${f.month_label} is ${f.status}.`;
-          return `<tr><td><b>${esc(f.student_name)}</b>${f.seat_no ? `<br><small>Seat #${f.seat_no}</small>` : ""}</td><td>${esc(f.month_label)}</td><td>${money(f.amount)}</td><td>${esc(String(f.payment_mode || "").toUpperCase())}</td><td><span class="status ${isDue ? (f.status === "pending" ? "warn" : "bad") : ""}">${esc(t(f.status))}</span></td><td>${dateLabel(f.paid_on)}</td><td>${isDue ? `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="window.markFeePaid('${f.id}')">✓ ${lang === "hi" ? "जमा" : "Paid"}</button>${waPhone ? `<a class="btn btn-soft btn-sm" style="text-decoration:none" href="https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}" target="_blank">💬 WA</a>` : ""}</div>` : `<button class="btn btn-soft btn-sm" onclick="window.openReceiptModal('${f.id}')">🧾 ${lang === "hi" ? "रसीद" : "Receipt"}</button>`}</td></tr>`;
+          const stu = latestStudentsCache.find(s => s.id === f.student_id);
+          const email = f.email || stu?.email || "";
+          const msg = lang === "hi"
+            ? `नमस्ते ${f.student_name}, साधना लाइब्रेरी की ${f.month_label} की फीस ₹${f.amount} लंबित है।`
+            : `Hello ${f.student_name}, your Sadhana Library fee of ₹${f.amount} for ${f.month_label} is ${f.status}.`;
+          const mailBtn = email ? `<a class="btn btn-soft btn-sm" style="text-decoration:none" href="mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Sadhana Library - Fee Reminder')}&body=${encodeURIComponent(msg)}">📧 Mail</a>` : "";
+          const waBtn = waPhone ? `<a class="btn btn-soft btn-sm" style="text-decoration:none" href="https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}" target="_blank">💬 WA</a>` : "";
+          const smsBtn = cleanPhone ? `<a class="btn btn-soft btn-sm" style="text-decoration:none" href="sms:${cleanPhone}?body=${encodeURIComponent(msg)}">✉ SMS</a>` : "";
+          return `<tr><td><b>${esc(f.student_name)}</b>${f.seat_no ? `<br><small>Seat #${f.seat_no}</small>` : ""}</td><td>${esc(f.month_label)}</td><td>${money(f.amount)}</td><td>${esc(String(f.payment_mode || "").toUpperCase())}</td><td><span class="status ${isDue ? (f.status === "pending" ? "warn" : "bad") : ""}">${esc(t(f.status))}</span></td><td>${dateLabel(f.paid_on)}</td><td>${isDue ? `<div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="window.markFeePaid('${f.id}')">✓ ${lang === "hi" ? "जमा" : "Paid"}</button>${waBtn}${smsBtn}${mailBtn}</div>` : `<button class="btn btn-soft btn-sm" onclick="window.openReceiptModal('${f.id}')">🧾 ${lang === "hi" ? "रसीद" : "Receipt"}</button>`}</td></tr>`;
         }).join("") || '<tr><td colspan="7" class="empty">No matching fee records.</td></tr>';
       }
 
@@ -886,24 +926,25 @@ const activeStudents = students.filter(s => s.role === "student" && (s.status ||
         }
       };
 
-      window.openEditStudent = s => {
+           window.openEditStudent = s => {
         const curJoinDate = s.joining_date || (s.created_at || "").slice(0, 10);
-        showModal("Edit Student", s.email, `<label>Full Name<input name="full_name" value="${esc(s.full_name)}" required></label><label>Phone<input name="phone" value="${esc(s.phone || "")}"></label><label>Joining Date<input name="joining_date" type="date" value="${esc(curJoinDate)}"></label><label>Shift<select name="shift"><option value="morning" ${s.shift === "morning" ? "selected" : ""}>Morning</option><option value="evening" ${s.shift === "evening" ? "selected" : ""}>Evening</option><option value="full_day" ${s.shift === "full_day" ? "selected" : ""}>Full Day</option></select></label><label>Seat No (1–52)<input name="seat_no" type="number" min="1" max="52" value="${s.seat_no || ""}"></label>`, async fd => {
-          const payload = { full_name: fd.get("full_name"), phone: fd.get("phone"), joining_date: fd.get("joining_date") || null, shift: fd.get("shift"), seat_no: fd.get("seat_no") ? Number(fd.get("seat_no")) : null };
+        const curStatus = s.status || "active";
+        showModal("Edit Student", s.email, `<label>Full Name<input name="full_name" value="${esc(s.full_name)}" required></label><label>Phone<input name="phone" value="${esc(s.phone || "")}"></label><label>Joining Date<input name="joining_date" type="date" value="${esc(curJoinDate)}"></label><label>Status<select name="status"><option value="active" ${curStatus === "active" ? "selected" : ""}>Active</option><option value="left" ${curStatus === "left" ? "selected" : ""}>Inactive / Left</option></select></label><label>Shift<select name="shift"><option value="morning" ${s.shift === "morning" ? "selected" : ""}>Morning</option><option value="evening" ${s.shift === "evening" ? "selected" : ""}>Evening</option><option value="full_day" ${s.shift === "full_day" ? "selected" : ""}>Full Day</option></select></label><label>Seat No (1–52)<input name="seat_no" type="number" min="1" max="52" value="${s.seat_no || ""}"></label>`, async fd => {
+          const payload = { full_name: fd.get("full_name"), phone: fd.get("phone"), joining_date: fd.get("joining_date") || null, status: fd.get("status") || "active", shift: fd.get("shift"), seat_no: fd.get("seat_no") ? Number(fd.get("seat_no")) : null };
           let { error } = await client.from("profiles").update(payload).eq("id", s.id);
-          if (error && String(error.message || "").includes("joining_date")) {
-            delete payload.joining_date;
+          if (error) {
+            if (String(error.message || "").includes("joining_date")) delete payload.joining_date;
+            if (String(error.message || "").includes("status")) delete payload.status;
             const retry = await client.from("profiles").update(payload).eq("id", s.id);
             if (retry.error) throw retry.error;
-            toast("Updated! (Add joining_date column in Supabase SQL for date saving)");
-          } else if (error) {
-            throw error;
+            toast("Updated! (Run SQL to add status/joining_date column)");
           } else {
             toast("Student updated.");
           }
           renderStudents();
         });
       };
+
 
       window.openEditProfileModal = () => {
         showModal("Edit My Profile", "Update your name and phone number.", `<label>Full Name<input name="full_name" value="${esc(profile.full_name || "")}" required></label><label>Phone<input name="phone" type="tel" value="${esc(profile.phone || "")}"></label>`, async fd => {
