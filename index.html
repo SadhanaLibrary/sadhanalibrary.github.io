@@ -797,18 +797,7 @@ const activeStudents = students.filter(s => s.role === "student" && (s.status ||
             : "";
           return `<tr><td><b>${esc(s.full_name)}</b>${isLeft ? ` <span class="status bad">Left</span>` : ""}${isFeeDue ? ` <span class="status warn">Fee Due (${daysSince}d)</span>` : ""}${remBtns}</td><td>${esc(s.email)}</td><td>${esc(s.phone || "—")}</td><td>${esc(s.shift)}</td><td>${s.seat_no ? "#" + s.seat_no : "—"}</td><td>${dateLabel(joinStr)}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn btn-soft btn-sm" onclick='window.openEditStudent(${safeJson})'>${t("btnEdit")}</button><button class="btn btn-soft btn-sm" onclick='window.openIDCardModal(${safeJson})'>🪪 ID</button></div></td></tr>`;
         }).join("") || '<tr><td colspan="7" class="empty">No matching students.</td></tr>';
-      }
-
-      function renderStudentRows() {
-        const q = studentSearchQuery.trim().toLowerCase();
-        filteredStudentsCache = latestStudentsCache.filter(s => (studentShiftFilter === "all" || s.shift === studentShiftFilter) && (!q || `${s.full_name} ${s.email} ${s.phone} ${s.seat_no}`.toLowerCase().includes(q)));
-        $("#studentFilterSummary").textContent = `${filteredStudentsCache.length} / ${latestStudentsCache.length}`;
-        $("#studentsTableBody").innerHTML = filteredStudentsCache.map(s => {
-          const safeJson = JSON.stringify(s).replace(/'/g, "&#39;");
-          const joinStr = s.joining_date || (s.created_at || "").slice(0, 10);
-          return `<tr><td><b>${esc(s.full_name)}</b></td><td>${esc(s.email)}</td><td>${esc(s.phone || "—")}</td><td>${esc(s.shift)}</td><td>${s.seat_no ? "#" + s.seat_no : "—"}</td><td>${dateLabel(joinStr)}</td><td><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="btn btn-soft btn-sm" onclick='window.openEditStudent(${safeJson})'>${t("btnEdit")}</button><button class="btn btn-soft btn-sm" onclick='window.openIDCardModal(${safeJson})'>🪪 ID</button></div></td></tr>`;
-        }).join("") || '<tr><td colspan="7" class="empty">No matching students.</td></tr>';
-      }
+      }  
 
       async function renderSeats() {
         const [seats, profiles] = await Promise.all([
